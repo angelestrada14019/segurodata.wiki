@@ -34,7 +34,7 @@ Un split aleatorio daría resultados artificialmente buenos (data leakage tempor
 | Climáticas | temperatura_c, precipitacion_mm |
 | Espaciales | estrato_promedio_upz, cuadrantes_por_km2, n_estaciones_tm, dist_tm_metros |
 | Subregistro | ratio_nuse_delitos_upz |
-| **Objetivo (Y)** | nivel_riesgo — ALTO / MEDIO / BAJO |
+| **Objetivo (Y)** | nivel_riesgo — CRÍTICO / ALTO / MEDIO / BAJO |
 
 ## Análisis de sesgo por estrato
 
