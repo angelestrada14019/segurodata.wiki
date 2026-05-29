@@ -28,7 +28,7 @@ Estas fuentes **no entran en XGBoost**. Son corpus de texto para el GraphRAG que
 | # | Fuente | Tipo | Actualización |
 |---|--------|------|--------------|
 | F9 | Boletines SCJ — PDFs mensuales | PDF texto | Mensual |
-| F10 | Noticias RSS — El Tiempo / Espectador | RSS | Diaria |
+| F10 | Noticias RSS — El Tiempo / Espectador / El periodista soy yo | RSS | Diaria |
 
 ### Planificadas (F11-F12)
 
