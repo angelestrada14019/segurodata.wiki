@@ -1,62 +1,41 @@
 # Guía de Instalación
 
-## Requisitos
+El proyecto tiene tres componentes: **pipeline de datos** (Python), **backend ML** (FastAPI en Google Cloud Run), y **frontend** (React). En producción: Vercel (frontend) + Supabase (BD + pgvector) + Cloud Run (backend). Todo el backend es Python.
 
-- Python 3.10 o superior
-- Git
-- ~2 GB de espacio en disco (datos Bronze)
-- Clave API de Anthropic (solo para Módulos 3 y 4)
+---
 
-## Instalación local
+## 1. Pipeline de datos (Python) — notebooks + ETL
 
 ```bash
-# 1. Clonar el repositorio
+# Clonar el repositorio
 git clone https://github.com/angelestrada14019/segurodata.git
 cd segurodata
 
-# 2. Crear entorno virtual
+# Crear entorno virtual
 python -m venv .venv
+source .venv/bin/activate      # Linux/Mac
+.venv\Scripts\activate         # Windows
 
-# Linux/Mac:
-source .venv/bin/activate
-
-# Windows:
-.venv\Scripts\activate
-
-# 3. Instalar dependencias
+# Instalar dependencias de datos
 pip install -r requirements.txt
 
-# 4. Configurar variables de entorno
+# Configurar variables de entorno
 cp .env.example .env
 # Editar .env:
-#   ANTHROPIC_API_KEY=sk-ant-...   (solo para Módulos 3 y 4)
+#   OPENROUTER_API_KEY=sk-or-...        (Módulos 3 y 4 — gratis en openrouter.ai)
+#   SUPABASE_URL=https://xxx.supabase.co
+#   SUPABASE_ANON_KEY=eyJ...
 ```
 
-## Descarga de datos Bronze
+### Descarga Bronze y generación Silver
 
 ```bash
-# Ver qué se descargaría sin ejecutar
-python src/pipeline.py --dry-run
-
-# Descargar todas las fuentes (solo lo nuevo)
-python src/pipeline.py
-
-# Verificar estado
-python src/pipeline.py --status
+python src/pipeline.py           # descarga 12 fuentes (solo lo nuevo)
+python src/transform.py          # Bronze → Silver (111,606 × 23 cols)
+python src/pipeline.py --status  # ver estado de cada fuente
 ```
 
-## Generar tabla Silver
-
-```bash
-# Transformar Bronze → Silver (requiere que Bronze esté completo)
-python src/transform.py
-
-# Verificar resultado
-python -c "import polars as pl; df = pl.read_parquet('datos/procesados/silver_upz_mes.parquet'); print(df.shape, df.columns)"
-# Esperado: (111606, 20)
-```
-
-## Ejecutar en Google Colab
+### En Google Colab
 
 ```python
 !git clone https://github.com/angelestrada14019/segurodata.git
@@ -66,19 +45,112 @@ python -c "import polars as pl; df = pl.read_parquet('datos/procesados/silver_up
 !python src/transform.py
 ```
 
-⚠️ **Advertencia Colab:** El paso `f7` (estratificación, ~115K polígonos) puede agotar la RAM gratuita. Ver `docs/TRANSFORMACION.md` para opciones de optimización.
+⚠️ **F7 (estratificación, ~44K polígonos):** puede agotar RAM en Colab gratuito. Ver [[Transformacion]] para opciones.
 
-## Levantar el dashboard
+---
+
+## 2. Indexar corpus GraphRAG (una sola vez)
+
+Genera los embeddings del corpus de texto (F9 + F10) y los carga en Supabase pgvector:
 
 ```bash
-# Cuando esté implementado (Fase 3):
-streamlit run app.py
-# Abre automáticamente en http://localhost:8501
+# Requiere que F9/F10 Bronze existan (pipeline.py --source f9 f10)
+python scripts/index_corpus.py
+# Usa sentence-transformers all-MiniLM-L6-v2 (local, sin costo de API)
+# Resultado: ~220 embeddings de 384 dims → Supabase pgvector tabla 'documents'
 ```
 
-## Variables de entorno necesarias
+---
 
-| Variable | Requerida para | Cómo obtener |
-|----------|--------------|-------------|
-| `ANTHROPIC_API_KEY` | Módulos 3 y 4 (Claude API) | console.anthropic.com |
-| Ninguna otra | — | Open-Meteo, CKAN, Socrata son públicos |
+## 3. Base de datos — Supabase
+
+1. Crear proyecto en https://supabase.com/dashboard
+2. Habilitar extensiones:
+```sql
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+3. Aplicar schema y cargar datos:
+```bash
+python scripts/setup_supabase.py   # crea tablas + índices
+python scripts/load_silver.py      # carga silver_upz_mes.parquet
+python scripts/load_predictions.py # carga predicciones XGBoost pre-computadas
+python scripts/load_shap.py        # carga SHAP values pre-computados
+python scripts/index_corpus.py     # carga embeddings pgvector
+```
+
+---
+
+## 4. Backend ML — FastAPI (Google Cloud Run)
+
+El backend Python sirve el GraphRAG, el prescriptivo y la inferencia XGBoost. La `OPENROUTER_API_KEY` permanece en Cloud Run — nunca en el browser.
+
+### Desarrollo local
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+
+# Variables de entorno (.env en /backend):
+OPENROUTER_API_KEY=sk-or-...
+LLM_MODEL=google/gemini-flash-1.5
+SUPABASE_URL=https://xxx.supabase.co
+SUPABASE_SERVICE_KEY=eyJ...
+```
+
+### Deploy en Google Cloud Run
+```bash
+# Desde la raíz del repo
+gcloud run deploy segurodata-api \
+  --source ./backend \
+  --platform managed \
+  --region us-central1 \
+  --allow-unauthenticated \
+  --set-env-vars OPENROUTER_API_KEY=sk-or-...,LLM_MODEL=google/gemini-flash-1.5,SUPABASE_URL=...
+
+# La URL resultante va en el frontend como variable:
+# VITE_API_URL=https://segurodata-api-xxx-uc.a.run.app
+```
+
+Cloud Run escala a cero y arranca en 2-3 segundos. **Para el demo en vivo:** visitar la URL de la API 2 minutos antes de la presentación. Sin cron, sin servicio externo adicional.
+
+---
+
+## 5. Frontend — React + deck.gl
+
+```bash
+cd frontend
+npm install              # instala React, deck.gl, MapLibre, Tailwind, supabase-js
+
+# Desarrollo local
+npm run dev              # abre en http://localhost:5173
+
+# Variables de entorno (.env.local)
+VITE_SUPABASE_URL=https://xxx.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJ...
+```
+
+### Deploy en Vercel
+
+```bash
+vercel --cwd frontend
+# O conectar repo GitHub en vercel.com → seleccionar carpeta /frontend
+```
+
+---
+
+
+---
+
+## Variables de entorno — resumen
+
+| Variable | Componente | Cómo obtener |
+|----------|-----------|-------------|
+| `OPENROUTER_API_KEY` | Backend FastAPI (Cloud Run) | openrouter.ai (gratis con límites) |
+| `LLM_MODEL` | Backend FastAPI (Cloud Run) | `google/gemini-flash-1.5` (por defecto, gratis) |
+| `SUPABASE_URL` | Todos | Supabase Dashboard → Settings → API |
+| `SUPABASE_ANON_KEY` | Frontend (lectura pública) | Supabase Dashboard → Settings → API |
+| `SUPABASE_SERVICE_KEY` | Scripts de carga | Supabase Dashboard → Settings → API |
+| `VITE_SUPABASE_URL` | Frontend build | Igual que SUPABASE_URL |
+
+Open-Meteo, CKAN, Socrata son APIs públicas sin autenticación requerida.
