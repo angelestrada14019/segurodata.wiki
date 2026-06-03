@@ -126,6 +126,58 @@ breakpoints = algo.predict(pen=10)
 
 Los resultados se guardan en Supabase tabla `change_points` y alimentan el Módulo 3 (Prescriptivo): si hay un cambio estructural reciente + tendencia sostenida → el diagnóstico es "problema estructural" (no pico temporal) → acción diferente.
 
+## Pipeline ETL y Actualización de Datos
+
+### Flujo Bronze → Silver → Gold
+
+```
+src/pipeline.py   →  Bronze  (datos/raw/)          ← extracción incremental 12 fuentes
+src/transform.py  →  Silver  (datos/procesados/)   ← spatial joins + limpieza
+Notebook 03       →  Gold    (datos/features/)      ← 17 variables + tabla prescriptiva
+Notebook 04       →  Model   (datos/modelos/)       ← XGBoost + SHAP pre-computado
+```
+
+### Frecuencias de actualización por fuente
+
+| Fuente | Frecuencia real | Estrategia | ¿"Tiempo real"? |
+|---|---|---|---|
+| F3 — Clima Open-Meteo | Horaria | Append desde `max(time)` en parquet | ✅ Sí — API gratuita sin clave |
+| F5 — NUSE 123 | Mensual | Append desde `max_date_in_data` | ❌ Batch mensual |
+| F6 — Hurto PN | Mensual | Append desde `max(fecha_hecho)` | ❌ Batch mensual |
+| F9 — Boletines SCJ | Irregular | Append: solo PDFs nuevos no descargados | — |
+| F10 — RSS noticias | Diaria | Append: solo artículos con link nuevo | — |
+| F1 / F4 / F7 | Semestral | Full-refresh si `Last-Modified` del servidor cambió | ❌ Semestral |
+| F2 / F8 | Estático | Solo descarga inicial (rara vez cambia) | — |
+
+### Cómo activar actualizaciones
+
+**1. Manual local** (desarrollo y pre-demo):
+```bash
+python src/pipeline.py --source f3 f5 f6   # solo las incrementales rápidas
+python src/pipeline.py                      # todas las fuentes
+```
+
+**2. GitHub Action semanal** (`.github/workflows/etl-semanal.yml`):
+Actualmente **desactivado**. Para activar, descomentar en el archivo:
+```yaml
+schedule:
+  - cron: '0 6 * * 1'   # cada lunes 6 AM UTC = 1 AM Bogotá
+```
+Actualiza F3 + F5 + F6 automáticamente cada semana.
+
+**3. Pre-demo** (día de la presentación):
+Visitar la URL de Cloud Run 2 minutos antes — el contenedor se calienta y F3 (clima) queda fresco.
+
+### El "tiempo real" del frontend
+
+El frontend **no hace polling**. Usa **Supabase Realtime** (WebSocket): cuando `pipeline.py` inserta filas nuevas en Supabase, el mapa de deck.gl se actualiza sin recargar la página.
+
+- **F3 clima**: puede actualizarse con datos del mismo día
+- **F5 NUSE**: mensual — llega el primer día hábil de cada mes
+- Los datos de crimen histórico son batch mensual — no existe ninguna API pública de Bogotá con crimen en tiempo real
+
+---
+
 ## Diagrama de arquitectura
 
 ![Diagrama de arquitectura de fuentes SeguroData](diagrama_arquitectura.svg)

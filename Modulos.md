@@ -2,6 +2,21 @@
 
 La aplicación React tiene 4 páginas, cada una respondiendo una pregunta diferente a sus usuarios objetivo.
 
+## Perfiles de Usuario
+
+Cuatro perfiles acceden a módulos distintos según su necesidad operacional:
+
+| Perfil | Rol | Módulos que usa | Pregunta clave |
+|---|---|---|---|
+| **Comandante de Cuadrante / CAI** | Usuario principal — Policía MEBOG | 1, 2, 3 | ¿A dónde mando el patrullaje esta semana? |
+| **Secretaría Distrital de Seguridad** | Usuario estratégico — política pública | 1, 2 | ¿Qué zonas requieren intervención estructural? |
+| **Ciudadano / Habitante de Bogotá** | Usuario ciudadano | 1, 4 | ¿Es seguro mi barrio hoy? |
+| **Periodista / Investigador** | Usuario secundario — análisis y divulgación | 1, 4 | ¿Por qué aumentó el crimen en X zona? |
+
+> El diseño de cada módulo prioriza al usuario principal: lenguaje operacional (no jerga de ML), acciones concretas con nombre de CAI y teléfono, sin visualizaciones académicas innecesarias.
+
+---
+
 ---
 
 ## Módulo 1 — Diagnóstico ("¿Qué está pasando?")
