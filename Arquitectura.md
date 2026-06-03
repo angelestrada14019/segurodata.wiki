@@ -9,7 +9,7 @@
 │  4 páginas: Diagnóstico / Predicción / Prescriptivo / Chatbot       │
 ├─────────────────────────────────────────────────────────────────────┤
 │  CAPA 4 — BACKEND ML (Python)                                        │
-│  FastAPI (Python)  →  Google Cloud Run  (cold start 2-3s)           │
+│  FastAPI (Python)  →  Railway  (siempre activo, sin cold start)      │
 │  /predict (XGBoost) · /explain (SHAP) · /graphrag (pgvector+OpenRouter)│
 ├───────────────────────────┬─────────────────────────────────────────┤
 │  CAPA 3 — BASE DE DATOS   │  CAPA 3B — VECTOR STORE                 │
@@ -62,9 +62,9 @@ MapLibre GL JS: basemap OSM gratuito
 supabase-js: acceso directo a PostgreSQL + Realtime desde React
 ```
 
-### Backend — FastAPI en Google Cloud Run (Python)
+### Backend — FastAPI en Railway (Python)
 
-Todo el backend es Python. Un solo servicio, un solo lenguaje, un solo deploy.
+Todo el backend es Python. Un solo servicio, un solo lenguaje, un solo deploy. Railway mantiene el servidor siempre activo — sin cold start, sin warmup antes del demo.
 
 ```python
 # backend/main.py — Endpoints principales
@@ -74,7 +74,7 @@ POST /graphrag   → {pregunta, upz_contexto} → pgvector search → OpenRouter
 POST /prescribe  → {upz, shap_top} → tabla ontológica → OpenRouter → recomendación CAI
 ```
 
-La `OPENROUTER_API_KEY` se configura como variable de entorno en Cloud Run — nunca se expone al browser. El frontend React llama este endpoint con un POST normal.
+La `OPENROUTER_API_KEY` se configura como variable de entorno en Railway — nunca se expone al browser. El frontend React llama este endpoint con un POST normal.
 
 ### Base de datos — Supabase
 ```sql
@@ -99,7 +99,7 @@ F9 PDF  → pdfplumber → texto → sentence-transformers (all-MiniLM-L6-v2) �
 F10 RSS → feedparser → texto → sentence-transformers (all-MiniLM-L6-v2) → pgvector
 F12 PDF → pdfplumber → texto → sentence-transformers (all-MiniLM-L6-v2) → pgvector
 
-CONSULTA EN TIEMPO REAL (FastAPI — Python en Cloud Run):
+CONSULTA EN TIEMPO REAL (FastAPI — Python en Railway):
 pregunta_usuario
     → FastAPI POST /graphrag
     → sentence-transformers embed la pregunta (Python)
@@ -166,7 +166,7 @@ schedule:
 Actualiza F3 + F5 + F6 automáticamente cada semana.
 
 **3. Pre-demo** (día de la presentación):
-Visitar la URL de Cloud Run 2 minutos antes — el contenedor se calienta y F3 (clima) queda fresco.
+Railway está siempre activo — no requiere calentamiento. Verificar 5 minutos antes que `/health` responde y que Supabase tiene datos recientes de F3 (clima).
 
 ### El "tiempo real" del frontend
 
@@ -175,6 +175,45 @@ El frontend **no hace polling**. Usa **Supabase Realtime** (WebSocket): cuando `
 - **F3 clima**: puede actualizarse con datos del mismo día
 - **F5 NUSE**: mensual — llega el primer día hábil de cada mes
 - Los datos de crimen histórico son batch mensual — no existe ninguna API pública de Bogotá con crimen en tiempo real
+
+---
+
+## Autenticación y control de acceso
+
+**Supabase Auth** gestiona identidad sin agregar dependencias nuevas al stack. Free tier cubre hasta 50,000 MAU — suficiente para el concurso y un piloto real.
+
+```
+Métodos de autenticación:
+  Magic link (email) → para onboarding de oficiales por invitación
+  OAuth Google         → para ciudadanos y analistas
+
+Autoaprovisionamiento por dominio institucional (Auth Hook de Supabase):
+  @policia.gov.co   → COMANDANTE_CAI  (pendiente asignación de cuadrante por ADMIN)
+  @sdscj.gov.co     → ANALISTA_SDSCJ
+  cualquier otro    → CIUDADANO (requiere aprobación de ADMIN)
+```
+
+**Supabase RLS (Row Level Security)** controla el acceso a datos a nivel de fila en PostgreSQL — el rol se guarda en la tabla `user_profiles` y se valida en cada query sin pasar por FastAPI:
+
+```sql
+-- Comandante solo ve predicciones de las UPZs de su cuadrante
+CREATE POLICY "comandante_solo_su_cuadrante"
+  ON predicciones FOR SELECT
+  USING (upz_cod = ANY(
+    SELECT upz_cod FROM cuadrantes_geom
+    WHERE cuadrante_id = auth.jwt()->>'cuadrante_asignado'
+  ));
+```
+
+**FastAPI valida el JWT de Supabase** en requests a endpoints sensibles (`/predict`, `/prescribe`):
+
+```python
+# FastAPI extrae y verifica el token de Supabase en cada request
+# Usa la clave pública JWT de Supabase (variable SUPABASE_JWT_SECRET)
+# Extrae claims: rol, cuadrante_asignado → decide si responde o retorna 403
+```
+
+**Nota de seguridad:** el dominio `@policia.gov.co` confirma acceso al buzón institucional, no identidad del oficial. Para producción real se requeriría integración con el directorio LDAP de la MEBOG. Para el prototipo del concurso, el flujo de invitación manual por ADMIN es el mecanismo de verificación.
 
 ---
 

@@ -90,7 +90,7 @@ Los scripts `.py` son código de producción; los notebooks `.ipynb` son documen
 
 | | Scripts `.py` | Notebooks `.ipynb` |
 |---|---|---|
-| Dónde corre | Cloud Run / local (sin UI) | Google Colab / local |
+| Dónde corre | Railway / local (sin UI) | Google Colab / local |
 | Propósito | Producción | Documentación CRISP-ML |
 | Outputs | Parquets, modelos serializados | Gráficas inline, tablas de resultados |
 | Ejemplos | `src/pipeline.py`, `src/transform.py` | `SeguroData_03_Features.ipynb` |
@@ -130,6 +130,6 @@ Ninguno duplica el código de los scripts de producción. Cada notebook document
 - Ejemplos de llamadas a la API: `/predict`, `/explain`, `/graphrag`
 
 ### Notebook 06 — Deployment (6–10 Jul)
-- Documenta el deploy en Cloud Run + Vercel con comandos exactos
+- Documenta el deploy en Railway + Vercel con comandos exactos
 - Screenshots del sistema accesible desde URL pública
 - Instrucciones paso a paso de registro en datos.gov.co
