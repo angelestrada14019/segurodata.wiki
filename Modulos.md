@@ -38,7 +38,7 @@ Cuatro perfiles acceden a módulos distintos según su necesidad operacional:
 **Usuarios:** Comandante de CAI, planeación policial  
 **Tecnología:** XGBoost + SHAP + FastAPI + Supabase
 
-- **Predicción por UPZ**: seleccionar UPZ + mes → FastAPI `/predict` → nivel de riesgo ALTO/MEDIO/BAJO + probabilidades de cada clase
+- **Predicción por UPZ**: seleccionar UPZ + mes → FastAPI `/predict` → nivel de riesgo CRÍTICO/ALTO/MEDIO/BAJO + probabilidades de cada clase
 - **Mapa predictivo**: todas las 112 UPZs coloreadas rojo/amarillo/verde para el mes seleccionado
 - **Top-10 UPZs en riesgo ALTO**: tabla con las UPZs más críticas + nombre del CAI responsable
 - **SHAP values**: los 3 features que más explican el riesgo en esa UPZ (cargados desde Supabase — pre-computados, sin cálculo on-demand)

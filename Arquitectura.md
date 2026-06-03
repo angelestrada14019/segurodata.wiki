@@ -55,7 +55,7 @@ La tabla Silver tiene una fila por cada combinación **UPZ × mes × tipo de inc
 ### Frontend — React + deck.gl
 ```
 React 18 + Vite + Tailwind CSS
-deck.gl: PolygonLayer (UPZs coloreadas ALTO/MEDIO/BAJO)
+deck.gl: PolygonLayer (UPZs coloreadas CRÍTICO/ALTO/MEDIO/BAJO)
          ScatterplotLayer (cámaras Salvavidas F13)
          HeatmapLayer (densidad de incidentes)
 MapLibre GL JS: basemap OSM gratuito

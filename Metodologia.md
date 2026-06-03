@@ -38,7 +38,7 @@ Un split aleatorio daría resultados artificialmente buenos (data leakage tempor
 | Espaciales | estrato_promedio_upz, cuadrantes_por_km2, n_estaciones_tm, dist_tm_metros |
 | Subregistro | ratio_nuse_delitos_upz |
 | Infraestructura (F11+F13+F14) | km_via_intervenida_upz, n_camaras_upz, luminarias_led_upz |
-| **Objetivo (Y)** | nivel_riesgo — ALTO / MEDIO / BAJO |
+| **Objetivo (Y)** | nivel_riesgo — CRÍTICO / ALTO / MEDIO / BAJO |
 
 ## Detección de puntos de cambio estructural (ruptures)
 
