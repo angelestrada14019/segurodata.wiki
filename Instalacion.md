@@ -18,7 +18,7 @@ pip install -r requirements.txt
 
 # Descargar Bronze y generar Silver
 python src/pipeline.py           # descarga 12 fuentes (incremental)
-python src/transform.py          # Bronze → Silver (111,606 × 23 cols)
+python src/transform.py          # Bronze → Silver (111,606 × 20 cols)
 python src/pipeline.py --status  # ver estado de cada fuente
 ```
 
@@ -32,18 +32,21 @@ El proyecto Supabase ya está creado (`pluxaelenhkdaakxdrpm`). Las migraciones e
 
 ### 2a. Aplicar migraciones (si partes de un proyecto nuevo)
 
-Aplicar las 8 migraciones en orden desde el MCP Supabase o desde el SQL Editor del Dashboard:
+Aplicar las 11 migraciones en orden desde el MCP Supabase o desde el SQL Editor del Dashboard:
 
 ```
 supabase/migrations/
-  20260610_0001_extensions.sql      ← postgis + vector
-  20260610_0002_core_tables.sql     ← silver, predicciones, shap, change_points
-  20260610_0003_geo_tables.sql      ← upz_geometrias, cuadrantes_geom (GIST)
-  20260610_0004_documents_corpus.sql← pgvector HNSW 384 dims + RPC match_documents
-  20260610_0005_auth_profiles.sql   ← user_profiles + trigger autoprovision
-  20260610_0006_rls_policies.sql    ← RLS por rol
-  20260610_0007_cuadrantes_telefono.sql
-  20260610_0008_advisor_fixes.sql
+  20260610_0001_extensions.sql          ← postgis + vector
+  20260610_0002_core_tables.sql         ← silver, predicciones, shap, change_points
+  20260610_0003_geo_tables.sql          ← upz_geometrias, cuadrantes_geom (GIST)
+  20260610_0004_documents_corpus.sql    ← pgvector HNSW 384 dims + RPC match_documents
+  20260610_0005_auth_profiles.sql       ← user_profiles + trigger autoprovision
+  20260610_0006_rls_policies.sql        ← RLS por rol
+  20260610_0007_cuadrantes_telefono.sql ← nom_cai + teléfono
+  20260610_0008_advisor_fixes.sql       ← índices + constraints
+  20260611_0009_realtime.sql            ← Supabase Realtime (silver_upz_mes)
+  20260611_0010_seed_rpc.sql            ← RPC match_documents (pgvector cosine)
+  20260611_0011_predictions_metadata.sql← metadata JSONB (trazabilidad FTI)
 ```
 
 ### 2b. Cargar datos de producción en Supabase
@@ -56,11 +59,14 @@ Requiere `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` en `backend/.env`:
 # Geometrías UPZ/cuadrantes para el frontend
 python scripts/seed_supabase.py --solo geo      # 112 UPZ + 599 cuadrantes via PostGIS
 
-# Predicciones y SHAP sintéticos de demo (mientras Notebook 04 no esté listo)
-python scripts/seed_supabase.py --solo synth    # 2,016 predicciones + 16,128 SHAP seed_dev
-
 # Change points (ruptures PELT sobre F1 DAI 2018-2026)
-python scripts/compute_change_points.py         # 59 breakpoints → Supabase change_points
+python scripts/compute_change_points.py --pen 5 --max-bp 2  # 40 breakpoints → Supabase change_points
+
+# Entrenar modelo XGBoost + pre-computar SHAP (NB03+NB04 equivalente)
+python scripts/train_model.py                   # Gold → XGBoost → SHAP (exact 0.871 · ±1 banda 100% · macro-F1 0.867)
+
+# Cargar predicciones + SHAP reales en Supabase (reemplaza seed_dev)
+python scripts/load_model_artifacts.py          # 1,918 predicciones + 34,524 SHAP (origen='notebook_04')
 
 # NO usar --solo silver: Silver permanece local para entrenamiento (patrón FTI)
 ```
@@ -80,13 +86,13 @@ Para que los roles (COMANDANTE_CAI, ANALISTA_SDSCJ, etc.) viajen en el JWT:
 
 Sin este paso todos los usuarios caen a rol `CIUDADANO`.
 
-### 2d. Switch a artefactos reales (post Notebook 04)
+### 2d. Artefactos reales — ya cargados (16-jun-2026)
+
+El modelo XGBoost fue entrenado con `scripts/train_model.py` y los artefactos reales cargados en Supabase. No se requiere seed sintético. Para re-entrenar y recargar:
 
 ```bash
-python scripts/load_model_artifacts.py \
-  --predicciones datos/modelos/predicciones_xgboost.parquet \
-  --shap datos/modelos/shap_values.parquet
-# Reemplaza origen='seed_dev' → 'notebook_04' sin tocar código
+python scripts/train_model.py           # regenera Gold + pkl + parquets
+python scripts/load_model_artifacts.py  # sube a Supabase (origen='notebook_04')
 ```
 
 ---
@@ -107,7 +113,7 @@ python scripts/index_corpus.py --backend fastembed                # solo F10 rea
 python scripts/index_corpus.py --seed-demo --emit-sql  # genera datos/grafo/corpus_seed.sql
 ```
 
-> **Estado actual (11-jun-2026):** 18 chunks en Supabase — 12 SEED_DEV + 5 RSS_ELTIEMPO + 1 RSS_INFORMANTE. `/graphrag` es demostrable.
+> **Estado actual (16-jun-2026):** 10 chunks RSS reales en Supabase (El Tiempo + El Informante; SEED_DEV eliminados). `/graphrag` responde con fuentes reales.
 
 > **F9 — boletines SCJ:** El Observatorio OSCJ migró a ArcGIS Experience Builder (`https://oaiee.scj.gov.co/ObservatorioSCJ.html`), que es 100% JavaScript. `pipeline.py --source f9` no puede scrapearlo sin Playwright. Para añadir boletines reales: descargar manualmente los PDFs desde el Observatorio (sección Boletines > Estudios), guardarlos en `datos/raw/boletines_scj/`, y re-ejecutar `index_corpus.py`.
 

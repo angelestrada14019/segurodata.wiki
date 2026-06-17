@@ -26,7 +26,7 @@ El **Módulo 3 (Prescriptivo)** combina SHAP values + detección de cambios estr
 
 ## Navegación
 
-- [[Fuentes de Datos]] — 10 fuentes activas + 2 planificadas
+- [[Fuentes de Datos]] — 13 fuentes activas (F1-F8, F11, F13, F14, F9, F10) + 1 planificada (F12)
 - [[Arquitectura]] — Medallion Architecture + GraphRAG + Autenticación
 - [[Modulos]] — Los 5 módulos del sistema + matriz de acceso por rol
 - [[Plataforma-Ciudadana]] — Roles, mapa interactivo, roadmap y features ciudadanas

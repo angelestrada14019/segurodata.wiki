@@ -1,6 +1,6 @@
 # Fuentes de Datos
 
-SeguroData usa **12 fuentes activas** de datos abiertos + 1 planificada. Todas son públicas y gratuitas.
+SeguroData usa **13 fuentes activas** de datos abiertos + 1 planificada (F12). Todas son públicas y gratuitas.
 
 > **Regla de fuentes quirúrgicas:** Antes de proponer una fuente nueva, completar el checklist de investigación (ver sección al final). Las fuentes se agregan solo si tienen granularidad UPZ, licencia abierta, evidencia causal y esfuerzo justificado.
 
@@ -24,7 +24,7 @@ Estas fuentes alimentan la tabla Silver y el modelo predictivo.
 | **F13** | **Cámaras Salvavidas SDM** | **SDM** | ~400 puntos | **+n_camaras_upz + capa deck.gl** | ❌ ArcGIS Hub |
 | **F14** | **Alumbrado Público UAESP** | **UAESP** | 112 filas | **+luminarias_led_upz (granularidad nativa UPZ)** | ✅ |
 
-**Total Bronze: ~870,000+ registros → Silver: 111,606 filas × 23 columnas**
+**Total Bronze: ~870,000+ registros → Silver: 111,606 filas × 20 columnas**
 
 ---
 
