@@ -81,7 +81,7 @@ Para que los roles (COMANDANTE_CAI, ANALISTA_SDSCJ, etc.) viajen en el JWT:
 4. Tipo: **PostgreSQL Function** → schema: `public` → función: `custom_access_token_hook` → **Save**
 5. Verificar que aparece **ENABLED** (verde)
 
-> ✅ Estado actual (11-jun-2026): hook habilitado y activo.
+> ✅ Estado actual (30-jun-2026): hook habilitado y activo.
 > La función ya existe en la base de datos (migración `0005`).
 
 Sin este paso todos los usuarios caen a rol `CIUDADANO`.
@@ -113,7 +113,7 @@ python scripts/index_corpus.py --backend fastembed                # solo F10 rea
 python scripts/index_corpus.py --seed-demo --emit-sql  # genera datos/grafo/corpus_seed.sql
 ```
 
-> **Estado actual (16-jun-2026):** 10 chunks RSS reales en Supabase (El Tiempo + El Informante; SEED_DEV eliminados). `/graphrag` responde con fuentes reales.
+> **Estado actual (30-jun-2026):** 10 chunks RSS reales en Supabase (El Tiempo + El Informante; SEED_DEV eliminados). `/graphrag` responde con fuentes reales.
 
 > **F9 — boletines SCJ:** El Observatorio OSCJ migró a ArcGIS Experience Builder (`https://oaiee.scj.gov.co/ObservatorioSCJ.html`), que es 100% JavaScript. `pipeline.py --source f9` no puede scrapearlo sin Playwright. Para añadir boletines reales: descargar manualmente los PDFs desde el Observatorio (sección Boletines > Estudios), guardarlos en `datos/raw/boletines_scj/`, y re-ejecutar `index_corpus.py`.
 
@@ -150,7 +150,9 @@ ruff check .                             # lint
 
 Ver skill `backend-testing` para la guía completa de verificación E2E.
 
-### Deploy en Railway (Fase 4)
+### Deploy en Railway — ✅ desplegado
+
+**https://segurodata-api-production.up.railway.app** — `GET /health` responde 200.
 
 ```bash
 # Opción A — GitHub integration (recomendada):
@@ -195,17 +197,22 @@ npm run dev       # http://localhost:5173
 # Variables de entorno (frontend/.env.local):
 VITE_SUPABASE_URL=https://pluxaelenhkdaakxdrpm.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon key pública>
-VITE_API_URL=https://segurodata-api.up.railway.app
+VITE_API_URL=https://segurodata-api-production.up.railway.app
 ```
 
-### Deploy en Vercel
+### Deploy en Vercel — ✅ desplegado
 
 ```bash
-vercel --cwd frontend
-# O conectar repo en vercel.com → Root Directory: frontend/
+cd frontend
+vercel link --project segurodata-frontend
+vercel env add VITE_SUPABASE_URL production --value "..."
+vercel env add VITE_SUPABASE_ANON_KEY production --value "..."
+vercel env add VITE_API_URL production --value "https://segurodata-api-production.up.railway.app"
+vercel --prod
 ```
 
-> **Estado actual:** frontend pendiente — Fase 3 (21 jun – 10 jul 2026).
+> **Estado actual:** **https://segurodata-frontend.vercel.app** — 4 módulos + modal de 5 pestañas +
+> Panel Admin en producción, apuntando al backend real de Railway. CORS verificado.
 
 ---
 
