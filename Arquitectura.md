@@ -70,7 +70,7 @@ supabase-js: acceso directo a PostgreSQL + Realtime desde React
 > **Estado:** ✅ **Implementado, verificado y desplegado** — 36 tests verdes, ruff limpio.
 > **https://segurodata-api-production.up.railway.app** — `GET /health` responde `{"status":"ok"}`.
 
-Todo el backend es Python. Un solo servicio, un solo lenguaje, un solo deploy. Railway mantiene el servidor siempre activo — sin cold start, sin warmup antes del demo.
+Todo el backend es Python. Un solo servicio, un solo lenguaje, un solo deploy. Railway mantiene el servidor siempre activo.
 
 #### Estructura del backend (`backend/`)
 
