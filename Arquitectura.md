@@ -194,11 +194,11 @@ scripts/train_model.py  →  Model   (datos/modelos/)       ← XGBoost + SHAP p
 
 | Fuente | Frecuencia real | Estrategia | ¿"Tiempo real"? |
 |---|---|---|---|
-| F3 — Clima Open-Meteo | Horaria | Append desde `max(time)` en parquet | ✅ Sí — API gratuita sin clave |
-| F5 — NUSE 123 | Mensual | Append desde `max_date_in_data` | ❌ Batch mensual |
-| F6 — Hurto PN | Mensual | Append desde `max(fecha_hecho)` | ❌ Batch mensual |
+| F3 — Clima Open-Meteo | Horaria | Append desde `max(time)` en parquet |  Sí — API gratuita sin clave |
+| F5 — NUSE 123 | Mensual | Append desde `max_date_in_data` |  Batch mensual |
+| F6 — Hurto PN | Mensual | Append desde `max(fecha_hecho)` |  Batch mensual |
 | F10 — RSS noticias | Diaria | Append: solo artículos con link nuevo | — |
-| F1 / F4 / F7 | Semestral | Full-refresh si `Last-Modified` del servidor cambió | ❌ Semestral |
+| F1 / F4 / F7 | Semestral | Full-refresh si `Last-Modified` del servidor cambió |  Semestral |
 | F2 / F8 | Estático | Solo descarga inicial (rara vez cambia) | — |
 
 ### Cómo activar actualizaciones
@@ -228,9 +228,6 @@ El `schedule` semanal sigue **desactivado a propósito**:
 schedule:
   - cron: '0 6 * * 1'   # cada lunes 6 AM UTC = 1 AM Bogotá
 ```
-Recomendación del equipo: no activarlo antes de la sustentación oral — un reentrenamiento
-automático cayendo en medio de la ventana de demo es justo el riesgo que motivó el quality-gate.
-Se puede disparar manualmente en cualquier momento desde GitHub Actions → "Run workflow".
 
 **Requisitos para correr el workflow** (GitHub → Settings → Secrets and variables → Actions):
 `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (mismos valores que `backend/.env`), `SOCRATA_APP_TOKEN`
@@ -238,8 +235,6 @@ Se puede disparar manualmente en cualquier momento desde GitHub Actions → "Run
 Workflow permissions debe estar en **"Read and write permissions"** para que el paso final pueda
 commitear `metricas.json` de vuelta al repo.
 
-**3. Pre-demo** (día de la presentación):
-Railway está siempre activo — no requiere calentamiento. Verificar 5 minutos antes que `/health` responde y que Supabase tiene datos recientes de F3 (clima).
 
 ### El "tiempo real" del frontend
 
@@ -258,7 +253,6 @@ El frontend **no hace polling**. Usa **Supabase Realtime** (WebSocket): cuando `
 ```
 Métodos de autenticación:
   Magic link (email) → para onboarding de oficiales por invitación
-  OAuth Google         → para ciudadanos y analistas
 
 Autoaprovisionamiento por dominio institucional (Auth Hook de Supabase):
   @policia.gov.co   → COMANDANTE_CAI  (pendiente asignación de cuadrante por ADMIN)
