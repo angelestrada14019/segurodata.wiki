@@ -27,7 +27,7 @@ Las 12 fuentes activas del proyecto, organizadas por grupo:
 F1 (DAI), F2 (UPZ), F3 (Clima), F4 (Cuadrantes), F5 (NUSE 123 ★), F6 (Hurto PN — benchmarking), F7 (Estratificación), F8 (TransMilenio), F11 (IDU Obras), F13 (Cámaras SDM), F14 (Alumbrado UAESP)
 
 **Grupo 2 — Texto → GraphRAG + pgvector:**
-F10 (RSS × 3 feeds: El Tiempo, Espectador, El Informante Soy Yo)
+F10 (RSS — El Tiempo; Espectador e Informante Soy Yo descartados, ver más abajo)
 
 **Planificada (Fase 3):**
 F12 — Plan de Desarrollo Bogotá 2024-2027 (Acuerdo 927/2024) — corpus GraphRAG adicional
@@ -63,6 +63,8 @@ Durante la investigación (mayo 2026) se evaluaron 20+ fuentes. Las siguientes n
 | Redes sociales scraping | Viola términos de uso y reglas del concurso |
 | Siniestros Viales CKAN Bogotá | STALE — última actualización oct 2021 |
 | **F9 — Boletines SCJ** (`scj.gov.co`) | Activada en junio 2026 como corpus GraphRAG (PDFs mensuales vía scraping). **DESCARTADA en julio 2026**: el sitio migró al Observatorio OSCJ (`oaiee.scj.gov.co`), 100% JavaScript (ArcGIS Experience Builder) — no scrapeable sin Playwright. Código removido de `src/pipeline.py`, `src/transform.py` y `scripts/index_corpus.py`. El corpus GraphRAG queda solo con F10 (RSS noticias) |
+| **El Espectador** (RSS, parte de F10) | Investigada y activada en junio 2026 como 2ª fuente de F10. **DESCARTADA el 13-jul-2026**: se probaron 6 variantes de URL (`elespectador.com/arc/outboundfeeds/rss/section/bogota/`, `feeds.elespectador.com/elespectador/justicia`, y 4 más) — todas devuelven 404. Nunca aportó una sola fila real al corpus pese a estar configurada. Removida de `RSS_FEEDS` en `scripts/index_corpus.py` |
+| **El Informante Soy Yo** (RSS, parte de F10) | Investigada y activada en junio 2026 como 3ª fuente de F10 — en ese momento era un medio de contexto político-institucional de Bogotá. **DESCARTADA el 13-jul-2026**: el dominio `elinformantesoyyo.com` ahora redirige (HTTP 301) a `medellinhoynoticias.com`, un medio enfocado en Medellín/Antioquia. Verificado directamente en producción: 3 de las 4 filas ya indexadas bajo esta fuente eran noticias de Medellín (capturas de robo de cadenas, aeropuerto José María Córdova) citadas como si fueran contexto de una UPZ de Bogotá — un error geográfico real, no solo ruido. Filas purgadas de `documents_corpus` y fuente removida de `RSS_FEEDS` en `scripts/index_corpus.py` |
 
 ### Investigadas pero de baja prioridad para la entrega
 

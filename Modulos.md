@@ -2,11 +2,11 @@
 
 > **Estado: en producción.**
 > - **Frontend:** https://segurodata-frontend.vercel.app · **Backend:** https://segurodata-api-production.up.railway.app
-> - **Backend FastAPI completo** — 7 endpoints, 36 tests verdes (incl. E3 JWT end-to-end y T5 verificados en vivo contra Supabase real)
+> - **Backend FastAPI completo** — 7 endpoints, suite pytest verde (incl. E3 JWT end-to-end y T5 verificados en vivo contra Supabase real; conteo exacto en `backend/tests/`, crece con cada endpoint nuevo)
 > - **Modelo XGBoost** — entrenado vía `scripts/train_model.py` con 18 variables y split temporal dinámico (últimos 6 meses = test, se recalcula solo en cada corrida). Test temporal actual (nov 2025 – abr 2026): acierto dentro de ±1 banda 100%, macro-F1 0.867. Reentrenamiento automatizado con quality-gate en GitHub Actions (cron semanal desactivado por decisión de diseño, se dispara manualmente)
-> - **Supabase** — migraciones + RLS + hook JWT + Realtime ON. Artefactos reales del modelo (`origen='train_model'`): 1,918 predicciones + 34,524 SHAP + RPCs GeoJSON para el mapa. `upz_geometrias` con localidad real (112/112 UPZ, 19 localidades)
+> - **Supabase** — migraciones + RLS + hook JWT + Realtime ON. Artefactos reales del modelo (`origen='notebook_04'`): 1,918 predicciones + 34,524 SHAP + RPCs GeoJSON para el mapa. `upz_geometrias` con localidad real (112/112 UPZ, 19 localidades)
 > - **change_points**: 40 breakpoints ruptures PELT cargados (F1 DAI 2018-2026), COVID 2020 validado — marcadores visibles en el mapa sobre las 112 UPZs con localidad
-> - **Corpus GraphRAG**: 16 chunks RSS reales en pgvector (El Tiempo + El Informante)
+> - **Corpus GraphRAG**: solo El Tiempo aporta noticias reales hoy — El Espectador y El Informante Soy Yo se descartaron (ver [[Investigacion-Fuentes]]). Conteo exacto vía `SELECT count(*) FROM documents_corpus` (crece con cada corrida de `index_corpus.py`, no se fija un número aquí a propósito)
 > - **Frontend React** — 4 módulos + modal de 5 pestañas + Panel Admin construidos y verificados con datos reales. Pendiente: heatmap día×hora (Plotly, menor prioridad).
 
 La aplicación responde 5 preguntas: 4 módulos analíticos (Diagnóstico · Predicción · Prescriptivo · Chatbot causal) más una capa de participación ciudadana (autenticación, mapa interactivo con modal, alertas comunitarias — ver [[Plataforma-Ciudadana]]).
@@ -71,34 +71,36 @@ Cuatro perfiles acceden a módulos distintos según su necesidad operacional:
 
 Este módulo no dice "hay riesgo ALTO". Dice **quién actúa, qué hace, cuándo y por qué**.
 
-### Cómo funciona:
+### Cómo funciona — diseño híbrido (determinista + LLM):
 
 ```
 1. Usuario selecciona UPZ en el mapa
-2. Sistema obtiene: SHAP top-3 features + ¿hay breakpoint reciente?
-3. Tabla ontológica mapea: feature → diagnóstico → entidad → acción
-4. El LLM configurado (OpenRouter — variable LLM_MODEL en Railway) genera el mensaje operacional:
+2. Sistema obtiene: SHAP top-3 features (con % de peso real) + nivel de riesgo +
+   tipo de delito predominante + ¿hay breakpoint reciente?
+3. Por cada feature: lookup DETERMINISTA en la tabla ontológica → entidad_responsable
+   fija (nunca la decide el LLM — atribuir mal una responsabilidad institucional es un
+   error grave, no un detalle de redacción)
+4. El LLM configurado (OpenRouter — variable LLM_MODEL en Railway) redacta el
+   diagnóstico y la acción de CADA feature citando el % y la dirección reales, más un
+   resumen ejecutivo — en JSON estructurado, nunca copiando un texto fijo
+5. Si el LLM falla o su respuesta no es JSON válido: esa variable puntual degrada al
+   texto de referencia de la ontología — nunca se rompe la respuesta completa
 ```
 
-> *"**UPZ 44 — Américas (Kennedy)** lleva 14 meses con hurto estructuralmente elevado desde el cambio detectado en octubre 2023. El factor dominante es baja cobertura de cuadrantes (SHAP +0.34), agravado por obra IDU activa en Av. 1° de Mayo (SHAP +0.21).*
+> *"**UPZ 44 — Américas (Kennedy)**: el factor dominante es la baja cobertura de
+> cuadrantes (34% del peso del modelo), agravada por un repunte de hurtos en las
+> últimas 4 semanas (21% del peso). Tipo de delito predominante: hurto a personas.*
 >
 > *Intervención recomendada:*
-> *• **MEBOG/SIJIN**: Operativo de inteligencia + saturación cuadrante 48h*
-> *• **IDU**: Solicitar coordinación obra-seguridad para reducir puntos ciegos*
-> *• **CAI Américas**: Cra 68 #6-05, tel 3820000 — turno comandante: Sgto. García*"
+> *• **MEBOG/SIJIN**: con solo 34% de cobertura relativa, operativo de inteligencia +
+> saturación de cuadrante 48h*
+> *• **CAI Américas**: Cra 68 #6-05, tel 3820000*"
 
-### La tabla ontológica (17 filas — `backend/app/data/tabla_ontologica_seed.json`):
-
-| SHAP top feature | Diagnóstico | Entidad | Acción |
-|---|---|---|---|
-| `cuadrantes_por_km2` bajo | Baja cobertura policial | MEBOG / SIJIN | Refuerzo cuadrante + CAI |
-| `estrato_promedio_upz` bajo | Vulnerabilidad socioeconómica | SDIS + SDDE | Jóvenes en Paz + empleo |
-| `luminarias_led_upz` bajo | Baja iluminación nocturna | UAESP | Reposición luminarias madrugada |
-| `n_camaras_upz` bajo | Sin disuasión tecnológica | SDSCJ | Solicitud cámaras Salvavidas |
-| `km_via_intervenida_upz` alto | Obra activa → puntos ciegos | IDU + MEBOG | Coordinación obra-seguridad |
-| `n_delitos_upz_4sem` alto | Autoexcitación reciente | MEBOG | Saturación patrullaje 48h |
-| `temperatura_c` alto | Activador climático (tarde/noche) | IDIGER + Policía | Alerta preventiva |
-| `ratio_nuse_criminal_upz` alto | Alto subregistro | SDSCJ / C4 | Campaña denuncia ciudadana |
+La tabla ontológica completa (17 filas: feature → entidad responsable → texto de
+referencia) vive en `backend/app/data/tabla_ontologica_seed.json` — no se reproduce aquí
+para evitar que esta página quede desactualizada cada vez que cambie una fila (ya pasó:
+ver historial de esta sección). El mapeo determinista y la lógica de redacción están en
+`backend/app/services/prescribe_service.py`.
 
 ---
 

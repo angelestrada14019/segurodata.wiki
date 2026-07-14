@@ -75,24 +75,20 @@ breakpoints = algo.predict(pen=10)
 
 El resultado alimenta el Módulo 3 (Prescriptivo): si la UPZ tiene un cambio estructural reciente + patrón sostenido → diagnóstico "problema estructural, no pico temporal" → intervención SIJIN + SDIS en lugar de solo patrullaje.
 
-## Capa prescriptiva — tabla de intervenciones
+## Capa prescriptiva — diseño híbrido (determinista + LLM)
 
-El Módulo 3 no dice "hay riesgo ALTO". Dice **quién actúa, cómo y por qué**. La tabla ontológica mapea cada factor de riesgo accionable (identificado por SHAP) a su intervención:
+El Módulo 3 no dice "hay riesgo ALTO". Dice **quién actúa, cómo y por qué**. Diseño híbrido:
+la **entidad responsable** de cada variable SHAP viene de un lookup determinista contra
+`backend/app/data/tabla_ontologica_seed.json` (17 filas) — nunca la decide el LLM, porque
+atribuir mal una responsabilidad institucional es un error grave, no solo un dato feo. El
+**diagnóstico y la acción**, en cambio, los redacta el LLM usando el peso relativo (%) real
+de esa variable, su dirección y el contexto de la UPZ (nivel de riesgo, tipo de delito
+predominante) — para que la recomendación cite números reales en vez de repetir el mismo
+texto en cada UPZ. Si el LLM falla o responde algo que no es JSON válido, cada variable
+degrada individualmente al texto fijo de la ontología (nunca peor que un lookup puro).
 
-| SHAP top feature | Diagnóstico | Tipo intervención | Entidad responsable | Acción operacional |
-|---|---|---|---|---|
-| `cuadrantes_por_km2` bajo | Baja cobertura policial | Seguridad | MEBOG / SIJIN | Refuerzo cuadrante + CAI nombre+dirección |
-| `estrato_promedio_upz` bajo | Vulnerabilidad socioeconómica | Social | SDIS + SDDE | Programa Jóvenes en Paz + cupos empleo |
-| `luminarias_led_upz` bajo | Baja iluminación nocturna | Urbanístico | UAESP | Reposición luminarias en franja madrugada |
-| `n_camaras_upz` bajo | Sin disuasión tecnológica | Seguridad | SDSCJ | Solicitud cámaras Salvavidas SDM |
-| `n_delitos_upz_4sem` alto | Autoexcitación reciente | Operacional | MEBOG | Saturación patrullaje 48h |
-| `dist_tm_metros` alto | Zona aislada + baja accesibilidad | Movilidad | TransMilenio S.A. | Sin acción directa — factor de contexto |
-| `temperatura_c` alto | Condición climática activadora | Monitoreo | Policía + IDIGER | Alerta preventiva en franja tarde |
-| `km_via_intervenida_upz` alto | Obra activa → desplazamiento residentes | Obras | IDU + MEBOG | Coordinación obra-seguridad |
-| `ratio_nuse_criminal_upz` alto | Alto subregistro → confianza baja | Datos | SDSCJ / C4 | Campaña denuncia ciudadana |
-| `n_delitos_vecinos_lag` alto | Contagio espacial desde UPZs vecinas | Operacional | MEBOG | Patrullaje coordinado de borde inter-UPZ |
-
-Esta tabla se documenta en `backend/app/data/tabla_ontologica_seed.json` y en el Módulo 3 (ver `wiki_pages/Modulos.md`).
+Ver el mecanismo completo y un ejemplo en [[Modulos#módulo-3--prescriptivo-qué-hacer]] y el
+detalle de implementación en `backend/app/services/prescribe_service.py`.
 
 ## Análisis de sesgo por estrato
 

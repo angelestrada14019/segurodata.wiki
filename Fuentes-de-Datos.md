@@ -32,11 +32,13 @@ Estas fuentes alimentan la tabla Silver y el modelo predictivo.
 
 Esta fuente **no entra en XGBoost**. Es corpus de texto indexado en Supabase pgvector para el Módulo 4 (chatbot causal) y el Módulo 3 (contexto prescriptivo).
 
-> **F10 incluye tres feeds RSS verificados:** El Tiempo (seguridad Bogotá), El Espectador (judicial nacional), y El Informante Soy Yo — [elinformantesoyyo.com](https://elinformantesoyyo.com) (política de seguridad, operativos, contexto institucional). Los tres feeds son accesibles con `feedparser` sin autenticación.
+> **F10 corre hoy con un solo feed RSS activo:** El Tiempo (seguridad Bogotá), accesible
+> con `feedparser` sin autenticación. Se investigaron 2 fuentes adicionales (El Espectador,
+> El Informante Soy Yo) y ambas se descartaron — ver el detalle en [[Investigacion-Fuentes]].
 
 | # | Fuente | Tipo | Actualización | Procesamiento |
 |---|--------|------|--------------|--------------|
-| F10 | Noticias RSS — El Tiempo / Espectador / El Informante Soy Yo | RSS | Diaria | feedparser → sentence-transformers → pgvector |
+| F10 | Noticias RSS — El Tiempo | RSS | Manual (`index_corpus.py`), sin cron | feedparser → sentence-transformers → pgvector |
 
 ---
 

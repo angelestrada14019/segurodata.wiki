@@ -134,22 +134,27 @@
 | **Rol en pipeline** | +2 cols Silver: dist_tm_metros (distancia centroide UPZ a TM), n_estaciones_tm |
 | **Archivo Bronze** | `datos/raw/f8_transmilenio.geojson` |
 
-## F10 — Noticias RSS — Seguridad Bogotá (3 feeds)
+## F10 — Noticias RSS — Seguridad Bogotá
 
 | Campo | Valor |
 |-------|-------|
-| **Entidades** | El Tiempo S.A. / El Espectador / elinformantesoyyo.com |
+| **Entidad activa** | El Tiempo S.A. |
 | **Portal** | RSS público — sin autenticación |
-| **URLs de descarga** | https://www.eltiempo.com/rss/bogota.xml + https://feeds.elespectador.com/elespectador/justicia + https://elinformantesoyyo.com/feed/ |
-| **Formato** | RSS 2.0 / XML (feedparser — todos los feeds verificados) |
+| **URL de descarga** | https://www.eltiempo.com/rss/bogota.xml |
+| **Formato** | RSS 2.0 / XML (`feedparser`) |
 | **Granularidad** | Artículo / fecha |
-| **Período** | Diaria — últimas 100–200 noticias por feed |
-| **Registros Bronze** | N/A (texto — no filas) |
-| **Licencia** | RSS público — uso no comercial, sin ToS violation |
-| **Rol en pipeline** | Corpus GraphRAG → sentence-transformers → Supabase pgvector |
-| **Archivo Bronze** | `datos/raw/noticias_rss.jsonl` |
+| **Período** | Feed en vivo — ventana móvil de ~10 artículos recientes, no archivo histórico |
+| **Registros Bronze** | N/A (texto — indexado directo a `documents_corpus`, no queda un archivo Bronze intermedio) |
+| **Licencia** | RSS público — uso no comercial, sin violar ToS |
+| **Rol en pipeline** | Corpus GraphRAG → `scripts/index_corpus.py` → sentence-transformers → Supabase pgvector |
 
-> El tercer feed (El Informante Soy Yo — elinformantesoyyo.com) aporta contexto político-institucional: cambios de comandancia, operativos de seguridad, decisiones de inversión distrital. Complementa los feeds de El Tiempo/Espectador.
+> **Verificado 13-jul-2026 — 2 fuentes descartadas de las 3 originalmente investigadas:**
+> El Espectador nunca tuvo una URL RSS funcional (6 variantes probadas, todas 404). El
+> Informante Soy Yo (`elinformantesoyyo.com`) ahora redirige a un medio de Medellín — se
+> descartó porque estaba indexando noticias de otra ciudad como si fueran de Bogotá. Ver
+> el detalle de la investigación en [[Investigacion-Fuentes]]. El corpus real hoy corre
+> solo con El Tiempo — feed en vivo, así que crece lento (unos pocos artículos nuevos por
+> corrida de `index_corpus.py`) salvo que se ejecute con frecuencia.
 
 ## F11 — IDU — Calzada y Estado Superficial
 

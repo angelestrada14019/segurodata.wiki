@@ -67,7 +67,7 @@ supabase-js: acceso directo a PostgreSQL + Realtime desde React
 
 ### Backend — FastAPI en Railway (Python)
 
-> **Estado:** ✅ **Implementado, verificado y desplegado** — 36 tests verdes, ruff limpio.
+> **Estado:** ✅ **Implementado, verificado y desplegado** — suite pytest verde, ruff limpio.
 > **https://segurodata-api-production.up.railway.app** — `GET /health` responde `{"status":"ok"}`.
 
 Todo el backend es Python. Un solo servicio, un solo lenguaje, un solo deploy. Railway mantiene el servidor siempre activo.
@@ -106,7 +106,7 @@ La `OPENROUTER_API_KEY` se configura como variable de entorno en Railway — nun
 
 ### Base de datos — Supabase
 
-> **Estado (30-jun-2026):** ✅ **Proyecto activo** — ref `pluxaelenhkdaakxdrpm` (us-east-1). Migraciones aplicadas. **Artefactos reales del modelo** (`origen='notebook_04'`): 1,918 predicciones + 34,524 SHAP values. Realtime habilitado. Hook JWT activo. change_points: 40 filas. documents_corpus: 10 chunks RSS reales. **Decisión FTI: Silver 111K queda LOCAL** — Supabase solo recibe outputs del modelo, no datos de entrenamiento.
+> **Estado:** ✅ **Proyecto activo** — ref `pluxaelenhkdaakxdrpm` (us-east-1). Migraciones aplicadas. **Artefactos reales del modelo** (`origen='notebook_04'`): 1,918 predicciones + 34,524 SHAP values. Realtime habilitado. Hook JWT activo. change_points: 40 filas. documents_corpus: solo El Tiempo (ver [[Investigacion-Fuentes]] — El Espectador y El Informante se descartaron), conteo exacto en [[Supabase-Schema]]. **Decisión FTI: Silver 111K queda LOCAL** — Supabase solo recibe outputs del modelo, no datos de entrenamiento.
 
 ```sql
 -- Tablas implementadas (supabase/migrations/)
@@ -156,10 +156,19 @@ El corpus crece con re-ejecuciones de `index_corpus.py` sin generar duplicados:
 
 ```bash
 # Re-ejecutable cuantas veces se quiera — solo entra lo nuevo:
-python scripts/index_corpus.py --backend fastembed
+python scripts/index_corpus.py
 ```
 
-**Por qué sentence-transformers:** corre local en Python sin costo de API. Genera 384 dimensiones compatibles con pgvector. Un modelo de 22MB que procesa 220 documentos en segundos.
+> ⚠️ **Nunca pasar `--backend fastembed` contra el corpus de producción.** El backend de
+> embeddings usado en indexación DEBE coincidir con el que corre en Railway
+> (`sentence-transformers`, default de `backend/app/config.py` y de este script) — aunque
+> "sea el mismo modelo" nominal (`all-MiniLM-L6-v2`), ONNX cuantizado (fastembed) y PyTorch
+> nativo (sentence-transformers) producen vectores numéricamente distintos, y el retrieval
+> por similitud coseno deja de encontrar nada. Esto causó un bug real de "el chatbot no
+> encuentra fuentes para ninguna UPZ" — ver commit de fix en el historial de
+> `scripts/index_corpus.py`.
+
+**Por qué sentence-transformers:** corre local en Python sin costo de API. Genera 384 dimensiones compatibles con pgvector. Un modelo de 22MB que procesa cientos de documentos en segundos.
 
 **Por qué OpenRouter:** una sola API key da acceso a 200+ modelos. `google/gemini-2.5-flash-lite` es multilingüe, rápido y de costo marginal (menos de US$0.001 por consulta con `max_tokens=600`) — ideal para el chatbot en español. Se evaluaron los modelos verdaderamente gratis (`:free`) de OpenRouter y resultaron poco confiables para producción: la mayoría está rate-limited por saturación del proveedor, y el único que respondía de forma consistente entregaba respuestas incoherentes pese a razonar correctamente internamente (ver `docs/chatbot_test_battery.md`). Si se requiere mayor calidad o cambia la disponibilidad de modelos, se cambia la variable `LLM_MODEL` sin tocar código.
 

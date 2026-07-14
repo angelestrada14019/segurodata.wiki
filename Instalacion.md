@@ -32,22 +32,11 @@ El proyecto Supabase ya está creado (`pluxaelenhkdaakxdrpm`). Las migraciones e
 
 ### 2a. Aplicar migraciones (si partes de un proyecto nuevo)
 
-Aplicar las 11 migraciones en orden desde el MCP Supabase o desde el SQL Editor del Dashboard:
-
-```
-supabase/migrations/
-  20260610_0001_extensions.sql          ← postgis + vector
-  20260610_0002_core_tables.sql         ← silver, predicciones, shap, change_points
-  20260610_0003_geo_tables.sql          ← upz_geometrias, cuadrantes_geom (GIST)
-  20260610_0004_documents_corpus.sql    ← pgvector HNSW 384 dims + RPC match_documents
-  20260610_0005_auth_profiles.sql       ← user_profiles + trigger autoprovision
-  20260610_0006_rls_policies.sql        ← RLS por rol
-  20260610_0007_cuadrantes_telefono.sql ← nom_cai + teléfono
-  20260610_0008_advisor_fixes.sql       ← índices + constraints
-  20260611_0009_realtime.sql            ← Supabase Realtime (silver_upz_mes)
-  20260611_0010_seed_rpc.sql            ← RPC match_documents (pgvector cosine)
-  20260611_0011_predictions_metadata.sql← metadata JSONB (trazabilidad FTI)
-```
+Aplicar **todas** las migraciones de `supabase/migrations/`, en orden por nombre de archivo
+(el prefijo `YYYYMMDD_NNNN` ya las ordena), desde el MCP Supabase o el SQL Editor del
+Dashboard. No se enumeran una por una aquí a propósito — la lista completa y actualizada es
+literalmente el contenido de esa carpeta; ver [[Supabase-Schema]] para la descripción de qué
+tabla/función crea cada grupo de migraciones.
 
 ### 2b. Cargar datos de producción en Supabase
 
@@ -81,12 +70,12 @@ Para que los roles (COMANDANTE_CAI, ANALISTA_SDSCJ, etc.) viajen en el JWT:
 4. Tipo: **PostgreSQL Function** → schema: `public` → función: `custom_access_token_hook` → **Save**
 5. Verificar que aparece **ENABLED** (verde)
 
-> ✅ Estado actual (30-jun-2026): hook habilitado y activo.
+> ✅ Estado actual: hook habilitado y activo en el proyecto de producción.
 > La función ya existe en la base de datos (migración `0005`).
 
 Sin este paso todos los usuarios caen a rol `CIUDADANO`.
 
-### 2d. Artefactos reales — ya cargados (16-jun-2026)
+### 2d. Artefactos reales — ya cargados
 
 El modelo XGBoost fue entrenado con `scripts/train_model.py` y los artefactos reales cargados en Supabase. No se requiere seed sintético. Para re-entrenar y recargar:
 
@@ -99,21 +88,26 @@ python scripts/load_model_artifacts.py  # sube a Supabase (origen='notebook_04')
 
 ## 3. Corpus GraphRAG — indexar F10
 
-Los embeddings del corpus se generan con `fastembed` (`all-MiniLM-L6-v2`, 384 dims, local, sin costo de API) y se cargan en Supabase pgvector.
+Los embeddings del corpus se generan con `sentence-transformers` (`all-MiniLM-L6-v2`, 384
+dims, local, sin costo de API) y se cargan en Supabase pgvector.
 
 ```bash
-# Paso 1: descargar corpus F10 RSS
-python src/pipeline.py --source f10
-
-# Paso 2: indexar → chunks 500 tokens → MiniLM → pgvector
-python scripts/index_corpus.py --seed-demo --backend fastembed   # demo + F10 real
-python scripts/index_corpus.py --backend fastembed                # solo F10 real
+# Indexar → chunks 500 tokens → MiniLM → pgvector (F10 real, solo El Tiempo activo hoy)
+python scripts/index_corpus.py
 
 # Sin credenciales (genera SQL para importar manualmente):
-python scripts/index_corpus.py --seed-demo --emit-sql  # genera datos/grafo/corpus_seed.sql
+python scripts/index_corpus.py --emit-sql  # genera datos/grafo/corpus_seed.sql
 ```
 
-> **Estado actual (30-jun-2026):** 10 chunks RSS reales en Supabase (El Tiempo + El Informante; SEED_DEV eliminados). `/graphrag` responde con fuentes reales.
+> ⚠️ **Nunca pasar `--backend fastembed`** contra el corpus de producción — debe coincidir
+> con el backend que corre en Railway (`sentence-transformers`, el default). Usarlos
+> mezclados rompe el retrieval por similitud coseno (causó un bug real de "el chatbot no
+> encuentra fuentes"). Ver la advertencia completa en [[Arquitectura#graphrag--sentence-transformers--supabase-pgvector--openrouter]].
+>
+> **Estado actual:** El Espectador y El Informante Soy Yo se descartaron el 13-jul-2026
+> (URLs muertas / redirigidas a un medio de otra ciudad — ver [[Investigacion-Fuentes]]). El
+> corpus corre solo con El Tiempo; `/graphrag` responde con fuentes reales pero el volumen
+> es chico (feed en vivo de ~10 artículos, no un archivo histórico).
 
 ---
 
@@ -142,7 +136,7 @@ uvicorn app.main:app --reload --port 8000
 ### Verificación local
 
 ```bash
-pytest tests/ -m "not integration" -v   # 31 tests — no requieren credenciales
+pytest tests/ -m "not integration" -v   # no requieren credenciales
 ruff check .                             # lint
 ```
 

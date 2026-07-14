@@ -37,7 +37,7 @@ Archivos en `datos/raw/` generados por `src/pipeline.py`:
 | `f5_nuse_123.parquet` | F5 | **128,314** | **Fuente principal** — incidentes NUSE 123 por UPZ × mes × tipo (86 tipos, 2025–2026). Genera las filas de Silver |
 | `f7_estratificacion.parquet` | F7 | ~44,260 | Manzanas con estrato + geometría WKT |
 | `f8_transmilenio.geojson` | F8 | 153 | Puntos de estaciones TransMilenio |
-| `datos/raw/noticias_rss.jsonl` | F10 | N/A | Artículos RSS 3 feeds (corpus texto para GraphRAG) |
+| (sin archivo Bronze) | F10 | N/A | RSS indexado directo a Supabase por `scripts/index_corpus.py` — no pasa por `src/pipeline.py` ni deja parquet intermedio |
 
 > **F6** (Hurto Personas — Policía Nacional, 638,569 filas a nivel municipio) no entra al Silver — sin desglose UPZ. Solo benchmarking nacional.  
 > **F10** no entra en XGBoost — es corpus de texto para los Módulos 3 y 4 (GraphRAG — OpenRouter).
@@ -102,12 +102,14 @@ La tabla `silver_upz_mes.parquet` tiene **una fila por UPZ × mes × tipo de inc
 Los archivos Bronze deben existir. Si no están:
 
 ```bash
-python src/pipeline.py        # descarga todas las fuentes activas
+python src/pipeline.py        # descarga las fuentes estructuradas activas
 # o por fuente estructurada:
 python src/pipeline.py --source f1 f2 f3 f4 f5 f7 f8
-# fuente no estructurada (corpus LLM — F10):
-python src/pipeline.py --source f10  # RSS noticias
 ```
+
+> F10 (RSS noticias, corpus GraphRAG) **no** se alimenta desde aquí — `scripts/index_corpus.py`
+> hace su propio fetch de RSS directo a Supabase, sin pasar por Bronze/Silver. Ver
+> [[Fuentes-de-Datos]] e [[Instalacion]].
 
 ### Comandos de transform
 
@@ -228,7 +230,7 @@ f14 ──┘
 f2 (UPZ shapefile) se usa internamente en f4, f7 y f8 pero no produce
 un archivo Silver propio — es la base de todos los spatial joins.
 
-f10 ──► (datos/raw/noticias_rss.jsonl ya filtrado)    (corpus texto → pgvector / GraphRAG)
+f10 ──► scripts/index_corpus.py fetchea RSS directo (no pasa por Silver) → pgvector / GraphRAG
 ```
 
 El orquestador `run_transform()` respeta este orden automáticamente.
