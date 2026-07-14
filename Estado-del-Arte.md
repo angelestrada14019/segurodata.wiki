@@ -1,6 +1,6 @@
 # ESTADO_DEL_ARTE.md — Sistemas de Predicción de Crimen: Revisión Global
 
-> Documento de referencia para la sustentación oral.
+> Revisión de literatura y estado del arte en predicción de crimen con datos abiertos.
 > Cubre 20+ sistemas en 15+ países, 6 sistemas colombianos, 18 papers clave, y la diferenciación explícita de este proyecto vs todos los sistemas revisados.
 
 ---
@@ -116,7 +116,7 @@
 
 6. **ST-GNN Chicago study (2024)** — "Research on crime spatiotemporal prediction integrating Informer and ST-GCN" — *MDPI Big Data & Cognitive Computing* — F1=71% en 320K registros. Estado del arte académico 2024-2025.
 
-7. **Uncertainty-Aware ST-GNN (2024)** — arXiv 2408.04193 — Cuantificación de incertidumbre en predicción de crimen. Importante para comunicar limitaciones al jurado.
+7. **Uncertainty-Aware ST-GNN (2024)** — arXiv 2408.04193 — Cuantificación de incertidumbre en predicción de crimen, referencia metodológica para documentar los límites del modelo.
 
 8. **PMC study on alcohol establishments (2012)** — "The Association between Density of Alcohol Establishments and Violent Crime" — *PMC* — Justificación cuantitativa de la FUENTE 15 (uso económico manzana) y FUENTE 19 (OSM POI de bares).
 
@@ -130,7 +130,7 @@
 
 13. **EU AI Act 2024** — "Prohibited AI Practices" (Art. 5) — *Future of Privacy Forum analysis* — Marco legal que prohíbe el perfilamiento individual para predicción de crimen. El enfoque UPZ-level de este proyecto es compatible.
 
-14. **BID Blog (2024)** — "Combatir el crimen con IA" — *iadb.org* — El crimen cuesta 3.4% del PIB regional en ALC. Inversión $2.5B 2024-2027. Referencia para la apertura de la sustentación oral.
+14. **BID Blog (2024)** — "Combatir el crimen con IA" — *iadb.org* — El crimen cuesta 3.4% del PIB regional en ALC. Inversión $2.5B 2024-2027. Contexto regional que justifica la urgencia del problema.
 
 15. **Romero et al. (2025)** — "Artificial Intelligence and Crime in Latin America: A Multilingual Bibliometric Review (2010–2025)" — *MDPI Information 16(11):1001* — 146 papers revisados; Colombia entre los hubs principales de publicación sobre IA y crimen; publicaciones aceleran desde 2018.
 
@@ -159,5 +159,3 @@ La arquitectura es modular por diseño. Replicar en otra ciudad colombiana requi
 - **Medellín**: Dataset más maduro después de Bogotá gracias al SISC (desde 2003, por comunas). ~2 semanas de ingeniería para adaptar el pipeline.
 - **Cali**: Datos disponibles pero fragmentados entre diferentes portales. Requiere trabajo de integración adicional.
 - **Barranquilla**: Usar transfer learning (preentrenar en Bogotá, afinar con datos nacionales Policía filtrados por municipio). Granularidad solo a nivel de localidades.
-
----

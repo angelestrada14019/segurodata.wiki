@@ -194,16 +194,16 @@ scripts/train_model.py  →  Model   (datos/modelos/)       ← XGBoost + SHAP p
 
 | Fuente | Frecuencia real | Estrategia | ¿"Tiempo real"? |
 |---|---|---|---|
-| F3 — Clima Open-Meteo | Horaria | Append desde `max(time)` en parquet |  Sí — API gratuita sin clave |
-| F5 — NUSE 123 | Mensual | Append desde `max_date_in_data` |  Batch mensual |
-| F6 — Hurto PN | Mensual | Append desde `max(fecha_hecho)` |  Batch mensual |
+| F3 — Clima Open-Meteo | Horaria | Append desde `max(time)` en parquet | ✅ Sí — API gratuita sin clave |
+| F5 — NUSE 123 | Mensual | Append desde `max_date_in_data` | ❌ Batch mensual |
+| F6 — Hurto PN | Mensual | Append desde `max(fecha_hecho)` | ❌ Batch mensual |
 | F10 — RSS noticias | Diaria | Append: solo artículos con link nuevo | — |
-| F1 / F4 / F7 | Semestral | Full-refresh si `Last-Modified` del servidor cambió |  Semestral |
+| F1 / F4 / F7 | Semestral | Full-refresh si `Last-Modified` del servidor cambió | ❌ Semestral |
 | F2 / F8 | Estático | Solo descarga inicial (rara vez cambia) | — |
 
 ### Cómo activar actualizaciones
 
-**1. Manual local** (desarrollo y pre-demo):
+**1. Manual local** (desarrollo y pruebas puntuales):
 ```bash
 python src/pipeline.py --source f3 f5 f6   # solo las incrementales rápidas
 python src/pipeline.py                      # todas las fuentes
