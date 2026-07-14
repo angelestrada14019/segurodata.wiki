@@ -193,11 +193,19 @@ Los resultados alimentan el Módulo 3 (Prescriptivo): si hay un cambio estructur
 ### Flujo Bronze → Silver → Gold
 
 ```
-src/pipeline.py         →  Bronze  (datos/raw/)          ← extracción incremental 12 fuentes
-src/transform.py        →  Silver  (datos/procesados/)   ← spatial joins + limpieza
-scripts/train_model.py  →  Gold    (datos/features/)      ← 18 variables + tabla prescriptiva
-scripts/train_model.py  →  Model   (datos/modelos/)       ← XGBoost + SHAP pre-computado
+src/pipeline.py            →  Bronze  (datos/raw/)          ← extracción incremental 12 fuentes
+src/transform.py           →  Silver  (datos/procesados/)   ← spatial joins + limpieza
+scripts/train_model.py     →  Gold    (datos/features/)      ← 18 variables + tabla prescriptiva
+scripts/train_model.py     →  Model   (datos/modelos/)       ← XGBoost + SHAP — ENTRENA (.fit())
+scripts/predict_batch.py   →  Gold + Model                   ← reusa el .pkl ya entrenado, SOLO infiere
 ```
+
+**Entrenar vs. predecir son dos scripts distintos, a propósito**: `train_model.py` es el
+único que llama `.fit()` — reentrena el modelo desde cero. `predict_batch.py` reconstruye
+Gold con los datos más recientes pero carga el `.pkl` que YA existe y solo corre
+`.predict_proba()` — nunca cambia el modelo, así que no necesita el mismo cuidado que
+reentrenar. Esto separa "quiero predicciones al día" (frecuente, sin riesgo) de "quiero
+que el modelo aprenda de nuevo" (raro, deliberado, con quality-gate).
 
 ### Frecuencias de actualización por fuente
 
@@ -218,13 +226,20 @@ python src/pipeline.py --source f3 f5 f6   # solo las incrementales rápidas
 python src/pipeline.py                      # todas las fuentes
 ```
 
-**2. GitHub Action** (`.github/workflows/etl-semanal.yml`) — pipeline completo, probado en CI real:
+**2. GitHub Actions — dos workflows separados** (ver [[Instalacion]] para secrets y comandos):
 
 ```
+etl-semanal.yml (REENTRENA — bajo demanda, rara vez):
 pipeline.py (F3/F5/F6, F6 best-effort) → transform.py (Silver) →
-train_model.py (split temporal DINÁMICO, últimos 6 meses = test) →
+train_model.py (.fit() — split temporal DINÁMICO, últimos 6 meses = test) →
 load_model_artifacts.py (BLOQUEADO por quality-gate de metricas.json) →
-commit de metricas.json de vuelta al repo (historial versionado)
+guarda modelo_xgboost.pkl en actions/cache → commit de metricas.json al repo
+
+predict-batch.yml (PREDICE — pensado para correr seguido):
+restaura modelo_xgboost.pkl desde cache (lo dejó etl-semanal.yml) →
+pipeline.py (F3/F5/F6) → transform.py (Silver) →
+predict_batch.py (SOLO .predict_proba(), nunca .fit()) →
+load_model_artifacts.py (mismo quality-gate, aunque el modelo no cambió)
 ```
 
 El quality-gate (`scripts/load_model_artifacts.py::validar_metricas()`) compara macro-F1 y
@@ -232,10 +247,12 @@ accuracy±1banda contra umbrales mínimos **antes** de tocar Supabase — si el 
 el job falla solo y la base de datos en producción no se toca. El split temporal ya no es una fecha
 fija: se recalcula en cada corrida a partir del último período real disponible.
 
-El `schedule` semanal sigue **desactivado a propósito**:
+El `schedule` de ambos workflows sigue **desactivado a propósito** — se disparan manualmente
+hasta probarlos varias veces:
 ```yaml
 schedule:
-  - cron: '0 6 * * 1'   # cada lunes 6 AM UTC = 1 AM Bogotá
+  - cron: '0 6 * * 1'   # etl-semanal.yml: lunes 6 AM UTC = 1 AM Bogotá
+  # - cron: '0 5 * * *'   # predict-batch.yml: diario 5 AM UTC = 12 AM Bogotá
 ```
 
 **Requisitos para correr el workflow** (GitHub → Settings → Secrets and variables → Actions):

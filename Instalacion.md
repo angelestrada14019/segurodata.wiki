@@ -208,11 +208,23 @@ vercel --prod
 
 ---
 
-## 6. GitHub Actions — pipeline de reentrenamiento (opcional, ya probado en CI real)
+## 6. GitHub Actions — dos workflows separados (reentrenar vs. predecir)
 
-`.github/workflows/etl-semanal.yml` corre la cadena completa (descarga → Silver → reentrena →
-quality-gate → carga a Supabase) bajo demanda. El `schedule` semanal queda **desactivado a
-propósito**.
+Hay dos workflows con propósitos distintos, deliberadamente separados:
+
+| Workflow | Cuándo usarlo | Qué hace | Cambia el modelo? |
+|---|---|---|---|
+| `.github/workflows/etl-semanal.yml` | Rara vez — vos decidís reentrenar (ej. hay un error, o querés que aprenda de más meses) | Descarga → Silver → **`model.fit()`** → quality-gate → carga a Supabase → guarda el `.pkl` nuevo en cache | **Sí** |
+| `.github/workflows/predict-batch.yml` | Seguido — cada vez que hay datos nuevos y querés predicciones al día | Descarga → Silver → **restaura el `.pkl` ya entrenado desde cache** → `scripts/predict_batch.py` predice (nunca reentrena) → carga a Supabase | **No** |
+
+`predict_batch.py` nunca llama a `.fit()` ni toca `metricas.json` — solo usa el modelo que
+ya existe para calcular predicciones sobre los datos más recientes. Requiere que
+`etl-semanal.yml` se haya corrido al menos una vez con `retrain=true` primero (deja el
+`.pkl` en cache); si no hay nada en cache, `predict-batch.yml` falla con un mensaje
+explícito en vez de intentar entrenar algo por su cuenta.
+
+Ambos tienen el `schedule` semanal **desactivado a propósito** — se disparan manualmente
+hasta probarlos varias veces.
 
 **1. Configurar secrets** (GitHub → repo → Settings → Secrets and variables → Actions → New
 repository secret):
@@ -224,16 +236,16 @@ repository secret):
 | `SOCRATA_APP_TOKEN` | opcional — solo afecta la descarga de F6 (Hurto PN), que no alimenta el modelo |
 
 **2. Habilitar permiso de escritura** (GitHub → repo → Settings → Actions → General → Workflow
-permissions): marcar **"Read and write permissions"** y guardar. Sin esto, el paso final (commit
-de `metricas.json` de vuelta al repo) falla con 403 — el `GITHUB_TOKEN` automático es de solo
-lectura por defecto.
+permissions): marcar **"Read and write permissions"** y guardar. Sin esto, el paso final de
+`etl-semanal.yml` (commit de `metricas.json` de vuelta al repo) falla con 403 — el
+`GITHUB_TOKEN` automático es de solo lectura por defecto.
 
-**3. Disparar manualmente**: GitHub → Actions → "Pipeline de datos y reentrenamiento" → "Run
-workflow". El input `retrain` (default `true`) controla si corre solo el ETL de datos crudos
-(`false`) o la cadena completa incluyendo reentrenamiento (`true`).
+**3. Disparar manualmente**:
 
 ```bash
-gh workflow run etl-semanal.yml   # o desde la UI de GitHub Actions
+gh workflow run etl-semanal.yml    # reentrena (o solo refresca Bronze con retrain=false)
+gh workflow run predict-batch.yml  # predice con el modelo ya entrenado, sin reentrenar
+# o desde GitHub → Actions → elegir el workflow → "Run workflow"
 ```
 
 ---
