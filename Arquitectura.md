@@ -86,7 +86,7 @@ backend/
 │   ├── clients/           ← supabase_client, openrouter_client, embeddings (MiniLM)
 │   ├── core/              ← security.py (JWT ES256/JWKS), cache.py (TTLCache 24h)
 │   └── data/              ← tabla_ontologica_seed.json (17 filas)
-├── tests/                 ← 36 tests unitarios (verdes) + 1 de integración JWT (requiere credenciales reales, excluido por defecto), conftest con fakes y token_factory
+├── tests/                 ← suite pytest unitaria (verde) + 1 de integración JWT (requiere credenciales reales, excluido por defecto), conftest con fakes y token_factory
 ├── Dockerfile             ← multi-stage, torch CPU-only, MiniLM horneado
 └── railway.toml           ← healthcheckPath="/health", timeout 300
 ```

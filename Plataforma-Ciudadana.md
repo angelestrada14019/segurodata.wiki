@@ -6,22 +6,16 @@
 
 ## Roles y acceso
 
-La plataforma tiene 4 roles con acceso diferenciado. Ver la [[Modulos#matriz-de-acceso-por-rol|Matriz de acceso completa]].
-
-| Rol | Quién | Provisionamiento |
-|-----|-------|-----------------|
-| **CIUDADANO** | Cualquier persona aprobada | Magic link + aprobación ADMIN |
-| **COMANDANTE_CAI** | Oficial con cuadrante asignado | Dominio `@policia.gov.co` + asignación ADMIN |
-| **ANALISTA_SDSCJ** | Secretaría Distrital de Seguridad | Dominio `@sdscj.gov.co` |
-| **ADMIN** | Equipo SeguroData | Manual |
-
-Ver detalles de implementación en [[Arquitectura#autenticación-y-control-de-acceso]].
+La plataforma tiene 4 roles con acceso diferenciado — tabla completa de perfiles,
+provisionamiento y matriz de acceso por módulo en [[Modulos#perfiles-de-usuario]] y
+[[Modulos#matriz-de-acceso-por-rol]]. Detalles de implementación (JWT, RLS, autoprovisión
+por dominio) en [[Arquitectura#autenticación-y-control-de-acceso]].
 
 ---
 
-## Features comprometidas — MVP concurso 13 julio 2026
+## Features comprometidas y construidas — MVP concurso 13 julio 2026
 
-Estas features están en el alcance de Fase 3 (21 junio – 10 julio 2026).
+Estas dos ideas están en producción, dentro del alcance de Fase 3 (21 junio – 10 julio 2026).
 
 ### Autenticación con roles (Ideas 1 + 2)
 
@@ -47,13 +41,13 @@ Zoom > 12 (barrios visibles)  → Transición automática a PolygonLayer por UPZ
 
 **Modal de 5 pestañas al clic en cualquier UPZ:**
 
-| Pestaña | Contenido | Fuente |
-|---------|-----------|--------|
-| 📊 Descripción | Serie histórica NUSE, top 3 tipos de incidente, tendencia 8 semanas | F5 NUSE → Supabase |
-| 🔮 Predicción | Nivel de riesgo XGBoost + proyección +4 semanas con banda de confianza | FastAPI `/predict` |
-| 💡 Sugerencia | Diagnóstico SHAP + entidad responsable + acción operacional + CAI | Tabla ontológica + OpenRouter |
-| 📚 Fuentes | Qué datasets de datos abiertos informan esta UPZ (trazabilidad) | Metadata Supabase |
-| 💬 Chatbot | Pregunta libre contextualizada en la UPZ seleccionada | FastAPI `/graphrag` |
+| Pestaña | Contenido | Fuente | Requiere rol operacional |
+|---------|-----------|--------|:---:|
+| 📊 Descripción | Serie histórica NUSE, top 3 tipos de incidente, tendencia 8 semanas | F5 NUSE → Supabase | No |
+| 🔮 Predicción | Nivel de riesgo XGBoost + probabilidades + SHAP top-3 con peso % | FastAPI `/predict` + `/explain` | Sí |
+| 💡 Sugerencia | Diagnóstico SHAP + entidad responsable + acción operacional (LLM) + CAI | Tabla ontológica + OpenRouter | Sí |
+| 📚 Fuentes | Noticias reales sobre esta UPZ (o de Bogotá en general si no hay una específica) | FastAPI `/graphrag` | No — cualquier sesión |
+| 💬 Chatbot | Pregunta libre con contexto real de la UPZ (riesgo, variables, tipo de delito) | FastAPI `/graphrag` | Sí — `CIUDADANO` usa el chatbot general en su lugar |
 
 **Nota sobre la referencia visual:** la referencia correcta para este estilo de mapa es la interfaz del C4 de Bogotá o Palantir Gotham Crime Intelligence — NO OSIRIS.live (que es una plataforma OSINT de rastreo global de aeronaves y satélites, no de crimen urbano).
 
@@ -61,34 +55,33 @@ Zoom > 12 (barrios visibles)  → Transición automática a PolygonLayer por UPZ
 
 ---
 
-### Proyección temporal en Módulo 2 (Idea 5 — integrada, no módulo separado)
+---
 
-**Qué hace:** el Módulo 2 ya predice el nivel de riesgo del próximo mes (XGBoost). La proyección temporal agrega la dimensión visual: muestra cómo ese riesgo evoluciona a lo largo de las próximas 4 semanas.
+## Planificada pero no construida
 
-**Diferencia entre predicción puntual y proyección:**
+A diferencia de las Ideas 4 y 6 de abajo (deprioritizadas desde el diseño por complejidad),
+esta sí estaba en el alcance comprometido del MVP pero no se alcanzó a implementar antes
+de la entrega.
 
-| | Predicción puntual (XGBoost) | Proyección temporal (Idea 5) |
-|--|--|--|
-| Output | "El próximo mes: ALTO (82%)" | Gráfica de tendencia con curva +4 semanas |
-| Técnica | Modelo ML con 17 features | Extrapolación lineal lag4sem/lag8sem → XGBoost |
-| Pregunta | ¿Qué riesgo habrá? | ¿En cuánto tiempo cambia de categoría? |
-| Mensaje | Nivel de riesgo del período | "A este ritmo, escalará en ~3 semanas" |
+### Proyección temporal en Módulo 2 (Idea 5)
 
-**Técnica para el concurso** (no requiere modelo adicional):
-1. Extrapolación lineal de `n_delitos` usando `lag4sem` y `lag8sem` (ya en Silver)
-2. Banda de confianza: ±1 desviación estándar de los últimos 3 meses de esa UPZ
-3. El `n_delitos` proyectado se pasa al modelo XGBoost → probabilidad de clase ALTO/CRÍTICO
-4. Visualización en Recharts (ya en el stack React)
+**Qué haría:** el Módulo 2 ya predice el nivel de riesgo del próximo mes (XGBoost). La idea
+era agregar una dimensión visual: una gráfica mostrando cómo evolucionaría ese riesgo a lo
+largo de las próximas 4 semanas (extrapolación lineal de `lag4sem`/`lag8sem` con banda de
+confianza, alimentando de vuelta al XGBoost — sin necesitar un modelo de series temporales
+aparte, ver razonamiento sobre por qué no Prophet más abajo). **Hoy el panel de Predicción
+solo muestra las probabilidades por banda del mes predicho, sin esa capa de tendencia.**
 
-**Por qué no Prophet:** los datos NUSE (F5) comienzan enero 2025. Al momento del concurso habrá ~20 puntos mensuales por UPZ. Prophet (Meta, 2018) necesita 2+ años para detectar estacionalidad anual confiable — con 20 observaciones, los intervalos de confianza serían demasiado amplios para ser útiles. Prophet queda para post-concurso cuando el dataset madure.
-
-**Fase 3:** semana 2 (28 junio – 4 julio), junto con el panel de predicción.
+**Por qué no Prophet, si se retoma más adelante:** los datos NUSE (F5) comienzan enero
+2025 — Prophet (Meta, 2018) necesita 2+ años de historia para detectar estacionalidad
+anual confiable; con ~20 observaciones mensuales por UPZ los intervalos de confianza
+serían demasiado amplios para ser útiles.
 
 ---
 
 ## Features opcionales — post-concurso
 
-Estas features tienen schema diseñado y HUs documentadas, pero quedan fuera del alcance del concurso por complejidad operacional y dependencias. Ver el documento `docs/HU-Features-Opcionales.md` en el repositorio para historias de usuario completas, criterios de aceptación y dependencias técnicas.
+Estas features tienen schema diseñado y HUs documentadas, pero se deprioritizaron desde el diseño (no es que se haya intentado y faltó tiempo, como la Idea 5 de arriba) por complejidad operacional y dependencias. Ver el documento `docs/HU-Features-Opcionales.md` en el repositorio para historias de usuario completas, criterios de aceptación y dependencias técnicas.
 
 ### Alertas comunitarias en tiempo real (Idea 4) — modelo Waze
 

@@ -1,6 +1,6 @@
 # Investigación de Fuentes de Datos
 
-> Esta página documenta el **proceso de investigación** de fuentes — qué se evaluó, por qué se activó o descartó cada candidato. Para los metadatos completos (URLs, Resource IDs, licencias) de las fuentes activas, ver [[Provenance]].
+> Esta página documenta el **proceso de investigación** de fuentes — qué se evaluó, por qué se activó o descartó cada candidato. Para los metadatos completos (URLs, Resource IDs, licencias) de las fuentes activas, ver [[Fuentes-de-Datos]].
 
 ---
 
@@ -19,7 +19,7 @@ Confundir estas plataformas genera errores 404:
 
 ---
 
-## Fuentes activas — resumen (ver Provenance para detalles)
+## Fuentes activas — resumen (ver [[Fuentes-de-Datos]] para detalles)
 
 Las 12 fuentes activas del proyecto, organizadas por grupo:
 

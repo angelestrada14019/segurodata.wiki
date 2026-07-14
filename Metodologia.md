@@ -6,7 +6,7 @@ SeguroData sigue la metodología CRISP-ML (Cross-Industry Standard Process for M
 
 | Fase | Dónde vive | Entregable | Estado |
 |------|-----------|-----------|--------|
-| 0 — Plan y fuentes | `wiki_pages/Fuentes-de-Datos.md`, `Provenance.md` | Catálogo de 12 fuentes activas + F12 planificada, arquitectura | ✅ Completo |
+| 0 — Plan y fuentes | `wiki_pages/Fuentes-de-Datos.md` | Catálogo de 12 fuentes activas + F12 planificada, arquitectura | ✅ Completo |
 | 1A — Bronze | `src/pipeline.py` | 12 fuentes descargadas, incremental | ✅ Completo |
 | 1B — Silver | `src/transform.py` | silver_upz_mes.parquet (111,606 × 20) | ✅ Completo |
 | 1B — EDA | `wiki_pages/Analisis-Exploratorio.md` | Hallazgos clave del análisis exploratorio | ✅ Completo |
@@ -102,7 +102,7 @@ detalle de implementación en `backend/app/services/prescribe_service.py`.
 
 | Fase CRISP-ML | Dónde vive |
 |---|---|
-| Plan + fuentes | `wiki_pages/Fuentes-de-Datos.md`, `Provenance.md` |
+| Plan + fuentes | `wiki_pages/Fuentes-de-Datos.md` |
 | Análisis exploratorio | `wiki_pages/Analisis-Exploratorio.md` |
 | Feature engineering + modelo + SHAP + sesgo | `scripts/train_model.py` (ejecutado, ver `datos/modelos/metricas.json`) |
 | Arquitectura + deploy | `wiki_pages/Arquitectura.md`, `Instalacion.md` |

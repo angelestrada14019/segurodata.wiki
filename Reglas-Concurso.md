@@ -30,7 +30,7 @@
 - [x] ✅ README.md con instrucciones de instalación + URL Vercel (frontend) + URL Railway (backend)
 - [x] ✅ **Aplicación React + deck.gl** desplegada en Vercel — URL pública, 4 módulos funcionando
 - [x] ✅ Mapa con zoom adaptativo (Localidades → UPZs) + modal 5 pestañas por UPZ operativo
-- [x] ✅ Módulo 2: proyección temporal +4 semanas visible en panel de predicción con banda de confianza
+- [x] ✅ Módulo 2: predicción del próximo mes con probabilidades por banda y SHAP top-3 (peso %) visible en panel de predicción
 - [x] ✅ **FastAPI en Railway** desplegado y respondiendo — `/predict`, `/graphrag` y `/prescribe` operativos
 - [x] ✅ Supabase Auth configurado — 4 roles operativos (CIUDADANO / COMANDANTE_CAI / ANALISTA_SDSCJ / ADMIN)
 - [x] ✅ RLS activa en tablas de predicciones y SHAP — test de aislamiento por cuadrante verificado

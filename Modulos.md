@@ -13,18 +13,23 @@ La aplicación responde 5 preguntas: 4 módulos analíticos (Diagnóstico · Pre
 
 ## Perfiles de Usuario
 
-Cuatro perfiles acceden a módulos distintos según su necesidad operacional:
+Cuatro perfiles de usuario acceden a módulos distintos según su necesidad operacional (el
+rol técnico `ADMIN` es el equipo de soporte, no un perfil de usuario final — ver matriz
+completa más abajo):
 
-| Perfil | Rol técnico | Módulos que usa | Pregunta clave |
-|---|---|---|---|
-| **Comandante de Cuadrante / CAI** | `COMANDANTE_CAI` | 1 (ciudad completa), 2 y 3 (solo su cuadrante) | ¿A dónde mando el patrullaje esta semana? |
-| **Secretaría Distrital de Seguridad** | `ANALISTA_SDSCJ` | 1, 2, 3, 4 (todas las UPZs) | ¿Qué zonas requieren intervención estructural? |
-| **Ciudadano / Habitante de Bogotá** | `CIUDADANO` | 1 (lectura), 4 (chatbot básico), reportes y pánico (opcional) | ¿Es seguro mi barrio hoy? |
-| **Periodista / Investigador** | `CIUDADANO` | 1, 4 | ¿Por qué aumentó el crimen en X zona? |
+| Perfil | Rol técnico | Provisionamiento | Módulos que usa | Pregunta clave |
+|---|---|---|---|---|
+| **Comandante de Cuadrante / CAI** | `COMANDANTE_CAI` | Dominio `@policia.gov.co` + cuadrante asignado por ADMIN | 1 (ciudad completa), 2, 3 y Chatbot por UPZ — solo su cuadrante | ¿A dónde mando el patrullaje esta semana? |
+| **Secretaría Distrital de Seguridad** | `ANALISTA_SDSCJ` | Dominio `@sdscj.gov.co`, autoprovisión inmediata | 1, 2, 3 y Chatbot por UPZ — todas las UPZs | ¿Qué zonas requieren intervención estructural? |
+| **Ciudadano / Habitante de Bogotá** | `CIUDADANO` | Magic link + aprobación manual de ADMIN | 1 (lectura), Fuentes, Chatbot general (`/chatbot`, sin UPZ) | ¿Es seguro mi barrio hoy? |
+| **Periodista / Investigador** | `CIUDADANO` | Igual que Ciudadano | 1, Fuentes, Chatbot general | ¿Por qué aumentó el crimen en X zona? |
+
+> **`ANALISTA_SDSCJ` acotado para esta entrega:** tiene el mismo acceso operacional que
+> `COMANDANTE_CAI` (sin restricción de cuadrante). La única feature que antes lo distinguía
+> — ver el detalle SHAP completo de 18 variables — quedó reservada solo a `ADMIN`; se
+> amplía en una fase futura (decisión 13-jul-2026, ver `CLAUDE.md` raíz).
 
 > El diseño de cada módulo prioriza al usuario principal: lenguaje operacional (no jerga de ML), acciones concretas con nombre de CAI y teléfono, sin visualizaciones académicas innecesarias.
-
----
 
 ---
 
@@ -37,10 +42,10 @@ Cuatro perfiles acceden a módulos distintos según su necesidad operacional:
 - **Zoom adaptativo**: vista ciudad completa → 20 Localidades (zoom < 12) → 112 UPZs (zoom ≥ 12), transición automática según el nivel de zoom. El usuario ve primero la ciudad entera, luego el detalle de zona.
 - **Modal de análisis por zona (5 pestañas)**: clic en cualquier UPZ abre un panel lateral contextualizado en esa zona:
   - 📊 **Descripción** — serie histórica NUSE, top 3 tipos de incidente, tendencia últimas 8 semanas
-  - 🔮 **Predicción** — nivel de riesgo XGBoost del próximo mes + probabilidades + proyección +4 semanas
-  - 💡 **Sugerencia** — diagnóstico causal SHAP + recomendación prescriptiva + CAI responsable
-  - 📚 **Fuentes** — noticias citadas sobre esta UPZ; botón propio "Generar fuentes de esta UPZ" o se completa automáticamente al preguntar en la pestaña Chatbot
-  - 💬 **Chatbot** — pregunta libre contextualizada en la UPZ seleccionada
+  - 🔮 **Predicción** — nivel de riesgo XGBoost del próximo mes + probabilidades + top variables SHAP con su peso % (requiere rol operacional)
+  - 💡 **Sugerencia** — diagnóstico causal SHAP + recomendación prescriptiva + CAI responsable (requiere rol operacional)
+  - 📚 **Fuentes** — noticias citadas sobre esta UPZ; botón propio "Generar fuentes de esta UPZ". Disponible para cualquier sesión, incluido `CIUDADANO`
+  - 💬 **Chatbot** — pregunta libre con contexto real de la UPZ (nivel de riesgo, variables, tipo de delito) y memoria de los últimos turnos; requiere rol operacional — `CIUDADANO` usa el chatbot general (`/chatbot`, sin UPZ) en vez de este
 - **Capas toggleables**: 5 capas reales — cuadrantes de Policía, cambios estructurales (`ruptures`), cámaras Salvavidas SDM, alumbrado público UAESP y estaciones TransMilenio, todas con geometría real en Supabase. Acceso público en 4 de las 5; solo cuadrantes de Policía requiere sesión (expone nombre de CAI y teléfono) — ver [Matriz de acceso por rol](#matriz-de-acceso-por-rol)
 - **Slider temporal**: navega los meses históricos de `predicciones`, recolorea el mapa
 - **Tendencia con change points**: marcadores en el mapa para las UPZs con un punto de ruptura reciente (`ruptures` sobre F1 DAI 2018–2026)
@@ -58,9 +63,13 @@ Cuatro perfiles acceden a módulos distintos según su necesidad operacional:
 - **Predicción por UPZ**: seleccionar UPZ + mes → FastAPI `/predict` → nivel de riesgo CRÍTICO/ALTO/MEDIO/BAJO + probabilidades de cada clase
 - **Mapa predictivo**: todas las 112 UPZs coloreadas rojo/naranja/amarillo/verde para el mes seleccionado
 - **Top-10 UPZs en riesgo ALTO o CRÍTICO**: tabla con las UPZs más críticas + nombre del CAI responsable
-- **SHAP values**: los 3 features que más explican el riesgo en esa UPZ (cargados desde Supabase — pre-computados, sin cálculo on-demand)
-- **Cambio estructural**: indicador si la UPZ tiene un breakpoint reciente (ruptures) — "Riesgo estructural persistente" vs "Pico temporal"
-- **Proyección temporal +4 semanas**: gráfica de tendencia con `lag4sem` y `lag8sem` del Silver — muestra si la UPZ está subiendo o bajando de categoría, con banda de confianza (±1 desv. est. de los últimos 3 meses). El `n_delitos` proyectado se pasa al modelo para calcular la probabilidad de clase futura. Ejemplo de output: *"A este ritmo, UPZ Kennedy escalará de MEDIO a ALTO en ~3 semanas."*
+- **SHAP values**: los 3 features que más explican el riesgo en esa UPZ, con su peso relativo en % sobre el total de las 18 (cargados desde Supabase — pre-computados, sin cálculo on-demand). El detalle completo de las 18 variables está reservado a `ADMIN`
+- **Cambio estructural**: indicador si la localidad tiene un breakpoint reciente (ruptures sobre F1 DAI) — nombra explícitamente que es sobre el total de delitos de alto impacto, no desglosado por tipo ni por mes
+
+> **Fuera de alcance de esta entrega:** una proyección visual de tendencia (+4 semanas con
+> banda de confianza) se planificó en el diseño original de la Plataforma Ciudadana pero
+> no se implementó — no confundir con las probabilidades por banda (BAJO/MEDIO/ALTO/CRÍTICO)
+> del mes predicho, que sí están en producción.
 
 ---
 
@@ -106,18 +115,23 @@ ver historial de esta sección). El mapeo determinista y la lógica de redacció
 
 ## Módulo 4 — Chatbot Causal ("¿Por qué?")
 
-**Usuarios:** Ciudadano, periodista, funcionario distrital, investigador  
+**Dos puntos de entrada distintos, con reglas de acceso diferentes:**
+
+| | Ruta | Contexto | Quién |
+|---|---|---|---|
+| Chatbot general | `/chatbot` (Módulo 4 standalone) | Corpus de noticias, sin UPZ fija | Cualquier sesión autenticada, incluido `CIUDADANO` |
+| Chatbot de una UPZ | Modal 5 pestañas → pestaña Chatbot | Corpus de noticias + nivel de riesgo real + variables SHAP + tipo de delito de esa UPZ, con memoria de los últimos turnos | Rol operacional (`COMANDANTE_CAI`/`ANALISTA_SDSCJ`/`ADMIN`) — `CIUDADANO` ve la pestaña Fuentes en su lugar |
+
 **Tecnología:** FastAPI (Railway) + pgvector + OpenRouter (GraphRAG)
 
-Permite preguntas en lenguaje natural. El sistema busca en el knowledge graph de noticias + Plan de Desarrollo:
+Permite preguntas en lenguaje natural. El sistema busca en el corpus de noticias indexado
+(hoy: El Tiempo — ver [[Fuentes-de-Datos]] para el estado del corpus) y responde citando
+título, medio y fecha reales — nunca inventa una fuente. El chatbot de una UPZ, además,
+puede responder preguntas sobre el nivel de riesgo o las variables de esa zona sin
+depender de que haya una noticia relacionada, porque recibe esos datos directamente del
+modelo.
 
-**Ejemplo de interacción:**
-
-> 👤 *"¿Por qué aumentó el hurto en Kennedy en octubre 2023?"*
->
-> 🤖 *"Según una nota de El Tiempo de noviembre 2023, el incremento en Kennedy (especialmente UPZs Américas y Timiza) coincide con: (1) el desplazamiento de grupos dedicados al hurto de celulares desde La Candelaria tras operativos de octubre, y (2) el inicio de obras IDU en Av. 1° de Mayo que redujo la visibilidad policial en la zona. El Plan de Desarrollo 2024-2027 contempla la instalación de 45 cámaras adicionales en las UPZs afectadas (meta 2.3.1 del Programa Bogotá Avanza en Seguridad)."*
-
-El chatbot cita fuentes reales con título del artículo, medio y fecha — no genera respuestas genéricas. El modelo LLM se configura vía variable de entorno `LLM_MODEL` en FastAPI (Railway). Por defecto: `google/gemini-2.5-flash-lite` vía OpenRouter (costo marginal, menos de US$0.001 por consulta — los modelos verdaderamente gratis de OpenRouter resultaron poco confiables en pruebas: rate-limited por el proveedor o con respuestas incoherentes). La `OPENROUTER_API_KEY` permanece en Railway — nunca se expone al browser.
+El chatbot cita fuentes reales — nunca respuestas genéricas sin respaldo. El modelo LLM se configura vía variable de entorno `LLM_MODEL` en FastAPI (Railway). Por defecto: `google/gemini-2.5-flash-lite` vía OpenRouter (costo marginal, menos de US$0.001 por consulta — los modelos verdaderamente gratis de OpenRouter resultaron poco confiables en pruebas: rate-limited por el proveedor o con respuestas incoherentes). La `OPENROUTER_API_KEY` permanece en Railway — nunca se expone al browser.
 
 ---
 
@@ -128,16 +142,21 @@ La plataforma tiene 4 roles con acceso diferenciado via Supabase Auth + RLS:
 | Módulo / Feature | Sin login | CIUDADANO | COMANDANTE_CAI | ANALISTA_SDSCJ | ADMIN |
 |---|---|---|---|---|---|
 | Mapa heatmap (Módulo 1) | ✅ lectura | ✅ | ✅ | ✅ | ✅ |
-| Capas mapa: TransMilenio, Cámaras, Alumbrado | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Capas mapa: TransMilenio, Cámaras, Alumbrado, Cambios estructurales | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Capa mapa: Cuadrantes de Policía | ❌ | ✅ | ✅ | ✅ | ✅ |
 | Modal 5 pestañas por UPZ | ✅ parcial | ✅ | ✅ | ✅ | ✅ |
 | Predicción por UPZ (Módulo 2) | ❌ | ❌ | ✅ solo su cuadrante | ✅ todas | ✅ |
-| Proyección +4 semanas | ❌ | ❌ | ✅ su zona | ✅ | ✅ |
+| SHAP top-3 (Predicción) | ❌ | ❌ | ✅ | ✅ | ✅ |
+| SHAP completo — 18 variables | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Prescriptivo (Módulo 3) | ❌ | ❌ | ✅ solo su cuadrante | ✅ | ✅ |
-| Chatbot causal (Módulo 4) | ❌ | ✅ básico | ✅ | ✅ + SHAP completo | ✅ |
-| Reportes comunitarios (opcional) | ❌ | ✅ | ✅ recibe alertas | ✅ | ✅ |
-| Botón de pánico (opcional) | ❌ | ✅ | ✅ recibe alarma | ✅ | ✅ |
+| Fuentes — noticias de una UPZ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| Chatbot general — `/chatbot`, sin UPZ (Módulo 4) | ❌ | ✅ | ✅ | ✅ | ✅ |
+| Chatbot de una UPZ — dentro del modal | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Gestión de usuarios | ❌ | ❌ | ❌ | ❌ | ✅ |
 
-*Implementación: Supabase Auth (email + magic link) + RLS por `cuadrante_asignado` en JWT claim. La predicción filtra UPZs usando el mapeo `cuadrante_id → upz_cod` de F4 Cuadrantes (Supabase PostGIS).  
-Ver detalles técnicos en [[Arquitectura#autenticación-y-control-de-acceso]] y [[Plataforma-Ciudadana]].*
+> Reportes comunitarios y botón de pánico (Ideas 4 y 6 de la Plataforma Ciudadana) **no
+> están en esta tabla porque no están construidos** — quedaron documentados como alcance
+> post-concurso, ver [[Plataforma-Ciudadana]].
+
+*Implementación: Supabase Auth (email + magic link) + RLS por `cuadrante_asignado` en JWT claim. La predicción filtra UPZs usando el mapeo `cuadrante_id → upz_cod` de F4 Cuadrantes (Supabase PostGIS).
+Ver detalles técnicos en [[Arquitectura#autenticación-y-control-de-acceso]] y roadmap de features en [[Plataforma-Ciudadana]].*

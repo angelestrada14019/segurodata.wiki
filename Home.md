@@ -14,38 +14,56 @@ desplegados con datos reales.
 
 ---
 
-## Las 5 preguntas que responde
+## Las 4 preguntas que responde (+ 1 capa transversal)
+
+4 módulos analíticos, cada uno respondiendo una pregunta, más una capa de participación
+ciudadana (autenticación por rol, mapa interactivo) que atraviesa a los 4 — no es un
+"Módulo 5" aparte, ver [[Plataforma-Ciudadana]].
 
 | # | Pregunta | Módulo | Tecnología |
 |---|---------|--------|-----------|
 | 1 | ¿Qué está pasando? | Diagnóstico | React + deck.gl + Supabase Realtime |
 | 2 | ¿Qué va a pasar? | Predicción | XGBoost + SHAP + ruptures |
-| 3 | ¿Qué hacer? | Prescriptivo | Tabla ontológica + OpenRouter (Gemini Flash) |
+| 3 | ¿Qué hacer? | Prescriptivo | Tabla ontológica (determinista) + LLM (diagnóstico/acción) |
 | 4 | ¿Por qué? | Chatbot causal | FastAPI (Railway) + pgvector + OpenRouter |
-| 5 | ¿Cómo participo? | Plataforma Ciudadana | Supabase Auth + Realtime + React PWA |
 
 ## El diferenciador clave
 
 > *"SeguroData no solo predice dónde habrá delitos — le dice exactamente a qué cuadrante de la Policía tiene que ir y por qué. Ese es el puente que hoy no existe entre los datos abiertos de Bogotá y la acción institucional."*
 
-El **Módulo 3 (Prescriptivo)** combina SHAP values + detección de cambios estructurales (`ruptures`) + tabla ontológica de intervenciones → OpenRouter (Gemini Flash vía `LLM_MODEL`) genera la recomendación en lenguaje operacional para el comandante de CAI. El **Módulo 4 (Chatbot causal)** usa GraphRAG (FastAPI + Supabase pgvector + OpenRouter) para responder preguntas como "¿por qué está subiendo el hurto en Kennedy?" con citas de noticias y el Plan de Desarrollo.
+El **Módulo 3 (Prescriptivo)** combina SHAP values + detección de cambios estructurales
+(`ruptures`) + tabla ontológica de intervenciones → un LLM (OpenRouter) redacta el
+diagnóstico y la acción de cada variable con los números reales, mientras la entidad
+responsable de cada una queda fija (nunca la decide el LLM). El **Módulo 4 (Chatbot
+causal)** usa GraphRAG (FastAPI + Supabase pgvector + OpenRouter) para responder preguntas
+como "¿por qué está subiendo el hurto en Kennedy?" citando noticias reales indexadas — ver
+[[Fuentes-de-Datos]] para el estado actual del corpus.
+
+---
 
 ## Navegación
 
-- [[Fuentes de Datos]] — 12 fuentes activas (F1-F8, F10, F11, F13, F14) + 1 planificada (F12)
-- [[Arquitectura]] — Medallion Architecture + GraphRAG + Autenticación
-- [[Modulos]] — Los 5 módulos del sistema + matriz de acceso por rol
-- [[Plataforma-Ciudadana]] — Roles, mapa interactivo, roadmap y features ciudadanas
-- [[Metodologia]] — CRISP-ML, validación temporal, análisis de sesgo
-- [[Replicacion]] — Cómo usar SeguroData en otra ciudad
-- [[Instalacion]] — Guía paso a paso
+### Empezar aquí
 
-### Documentación técnica
+- [[Modulos]] — Los 4 módulos del sistema, perfiles de usuario y matriz de acceso por rol
+- [[Arquitectura]] — Stack completo: frontend, backend, base de datos, GraphRAG, autenticación
+- [[Instalacion]] — Guía paso a paso para correr el proyecto o replicar el despliegue
 
-- [[Analisis-Exploratorio]] — Hallazgos clave del EDA: distribución espacial, estacionalidad, factor socioeconómico
-- [[Supabase-Schema]] — Schema completo, RLS por tabla, RPCs y decisiones de diseño del backend de datos
-- [[Transformacion]] — Capa Silver: esquema 20 cols, comandos, advertencia RAM F7
-- [[Estado-del-Arte]] — 20+ sistemas internacionales, 18 papers, diferenciación
-- [[Provenance]] — URLs verificadas, licencias, tabla causal, cumplimiento concurso
-- [[Investigacion-Fuentes]] — Catálogo 20 fuentes, IDs descartados, snippets ETL
+### Datos y metodología (criterios del concurso)
+
+- [[Fuentes-de-Datos]] — Las 12 fuentes activas + 1 planificada: URLs, licencias, evidencia causal
+- [[Investigacion-Fuentes]] — Proceso de investigación: qué se evaluó, qué se descartó y por qué
+- [[Transformacion]] — Capa Silver: de dato crudo a tabla lista para el modelo
+- [[Metodologia]] — CRISP-ML, validación temporal, análisis de sesgo, capa prescriptiva
+- [[Analisis-Exploratorio]] — Hallazgos del EDA: distribución espacial, estacionalidad, factor socioeconómico
+
+### Referencia técnica
+
+- [[Supabase-Schema]] — Schema completo, RLS por tabla, RPCs y decisiones de diseño
+- [[Replicacion]] — Cómo llevar SeguroData a otra ciudad colombiana
+
+### Contexto del concurso
+
 - [[Reglas-Concurso]] — Criterios de evaluación, checklist de entrega, decisiones de diseño
+- [[Plataforma-Ciudadana]] — Roles y acceso (resumen, detalle en [[Modulos]]), roadmap de features
+- [[Estado-del-Arte]] — 20+ sistemas internacionales revisados, 18 papers, diferenciación
